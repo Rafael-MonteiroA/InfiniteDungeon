@@ -29,6 +29,7 @@ struct Progress {
  uint32_t mapX=0; int32_t mapY=0; uint32_t branchMask=0,spineFlags=0;
  uint32_t bestFloor=1,bossKills=0; Gear pendingBossLoot{};
  Gear queuedBossLoot[7]{};
+ uint32_t autoDiscardMask=0,autoDiscardBoss=0,autoDiscarded=0;
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

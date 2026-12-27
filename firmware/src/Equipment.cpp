@@ -10,6 +10,17 @@ const char* rarityName(uint32_t r) {
  static const char* names[]={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret","Cosmic"};
  return r<8?names[r]:"Unknown";
 }
+static bool filtered(const Progress& p,uint32_t rarity) {
+ return rarity<8 && (p.autoDiscardMask & (1u<<rarity));
+}
+bool setAutoDiscard(Progress& p,uint32_t mask,bool includeBoss,bool purgeExisting) {
+ if(mask>255u) return false;
+ p.autoDiscardMask=mask; p.autoDiscardBoss=includeBoss?1u:0u;
+ if(purgeExisting) for(auto &g:p.gear) {
+  if(g.id && filtered(p,g.rarity) && discardGear(p,g.id)) p.autoDiscarded++;
+ }
+ return true;
+}
 bool claimBossLoot(Progress& p) {
  bool changed=false;
  while(p.pendingBossLoot.id) {
@@ -28,6 +39,7 @@ bool awardBossLoot(Progress& p,uint32_t floor) {
  uint32_t roll=v%10000;
  // Boss drops: 0.1% cosmic, 1.9% secret, 10% mythic, 35% legendary, 53% epic.
  uint32_t rarity=roll<10?7:roll<200?6:roll<1200?5:roll<4700?4:3;
+ if(p.autoDiscardBoss && filtered(p,rarity)) {p.autoDiscarded++;return true;}
  Gear reward={p.nextGearId++,(v>>12)%GearSlots,rarity,rarity+1};
  if(!p.pendingBossLoot.id) p.pendingBossLoot=reward;
  else {
@@ -39,12 +51,23 @@ bool awardBossLoot(Progress& p,uint32_t floor) {
  claimBossLoot(p);
  return true;
 }
-bool awardGear(Progress& p,uint32_t salt) {
+static uint32_t gearRoll(const Progress& p,uint32_t salt) {
+ uint32_t v=p.seed^(salt*2654435761u); v^=v>>16; v*=2246822519u; v^=v>>13; return v;
+}
+static uint32_t gearRarity(const Progress& p,uint32_t v) {
+ uint32_t roll=v%100;
+ if(hasSkill(p,Skill::Fortune)) roll=std::min(99u,roll+10);
+ return roll<55?0:roll<82?1:roll<96?2:3;
+}
+bool canAwardGear(const Progress& p,uint32_t salt) {
+ if(filtered(p,gearRarity(p,gearRoll(p,salt)))) return true;
+ for(const auto &g:p.gear) if(!g.id) return true;
+ return false;
+}
+bool awardGear(Progress& p,uint32_t salt,bool applyFilter) {
+ uint32_t v=gearRoll(p,salt),rarity=gearRarity(p,v);
+ if(applyFilter && filtered(p,rarity)) {p.autoDiscarded++;return true;}
  for(auto &g:p.gear) if(!g.id) {
-  uint32_t v=p.seed^(salt*2654435761u); v^=v>>16; v*=2246822519u; v^=v>>13;
-  uint32_t roll=v%100;
-  if(hasSkill(p,Skill::Fortune)) roll=std::min(99u,roll+10);
-  uint32_t rarity=roll<55?0:roll<82?1:roll<96?2:3;
   g={p.nextGearId++, (v>>8)%GearSlots, rarity, 1+rarity};
   return true;
  } return false;
@@ -73,7 +96,7 @@ bool buyPotion(Progress& p) {
 }
 bool buyGear(Progress& p) {
  if(p.gold<GearPrice) return false;
- if(!awardGear(p,p.nextGearId^(p.room*2654435761u))) return false;
+ if(!awardGear(p,p.nextGearId^(p.room*2654435761u),false)) return false;
  p.gold-=GearPrice; return true;
 }
 bool upgradeGear(Progress& p,uint32_t id) {

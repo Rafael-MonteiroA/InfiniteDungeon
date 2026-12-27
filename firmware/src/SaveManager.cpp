@@ -22,6 +22,8 @@ struct ProgressV5 {
 struct RecordV5 { uint32_t version,sequence; ProgressV5 progress; uint32_t checksum; };
 struct ProgressV6 { ProgressV5 base; uint32_t bestFloor,bossKills; Gear pendingBossLoot; };
 struct RecordV6 { uint32_t version,sequence; ProgressV6 progress; uint32_t checksum; };
+struct ProgressV7 { ProgressV6 base; Gear queuedBossLoot[7]; };
+struct RecordV7 { uint32_t version,sequence; ProgressV7 progress; uint32_t checksum; };
 struct Record { uint32_t version,sequence; Progress progress; uint32_t checksum; };
 static uint32_t hash(const void* data,size_t size) {
  const auto* p=static_cast<const uint8_t*>(data); uint32_t h=2166136261u;
@@ -46,9 +48,16 @@ template<class T> static bool readOld(Preferences& n,const char* key,T& r,uint32
  return n.getBytes(key,&r,sizeof(r))==sizeof(r) && r.version==version && r.checksum==hash(&r,sizeof(r));
 }
 static bool read(Preferences& n,const char* key,Record& r) {
- size_t len=n.getBytesLength(key); r={}; r.version=7; bool old=true;
+ size_t len=n.getBytesLength(key); r={}; r.version=8; bool old=true;
  if(len==sizeof(Record)) {
-  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=7 || r.checksum!=hash(&r,sizeof(r))) return false;
+  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=8 || r.checksum!=hash(&r,sizeof(r))) return false;
+  old=false;
+ } else if(len==sizeof(RecordV7)) {
+  RecordV7 q{}; if(!readOld(n,key,q,7)) return false;
+  copyV5(r.progress,q.progress.base.base); r.sequence=q.sequence;
+  r.progress.bestFloor=q.progress.base.bestFloor; r.progress.bossKills=q.progress.base.bossKills;
+  r.progress.pendingBossLoot=q.progress.base.pendingBossLoot;
+  for(int i=0;i<7;i++) r.progress.queuedBossLoot[i]=q.progress.queuedBossLoot[i];
   old=false;
  } else if(len==sizeof(RecordV6)) {
   RecordV6 q{}; if(!readOld(n,key,q,6)) return false;
@@ -88,7 +97,7 @@ bool saveProgress(const Progress& p) {
  Preferences n; if(!n.begin("dungeon",false)) return false;
  Record a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b);
  uint32_t seq=va?a.sequence:0; if(vb&&b.sequence>seq) seq=b.sequence;
- Record r{}; r.version=7; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
+ Record r{}; r.version=8; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
  size_t written=n.putBytes((r.sequence%2)?"a":"b",&r,sizeof(r)); n.end(); return written==sizeof(r);
 }
 bool clearProgress() {

@@ -146,6 +146,11 @@ button:disabled{opacity:.62}
 .skill-prereq{color:#c9a86d;font-size:11px}
 .skill-state{font-size:11px;color:#d6b478;border:1px solid #79572d;padding:3px 6px;border-radius:3px}
 .skill-card button{font-size:12px;padding:5px 9px}
+.rarity-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;margin:12px 0}
+.rarity-checks label,.check-line{display:flex;align-items:center;gap:7px}
+.rarity-checks label{padding:7px;border:1px solid var(--border);background:var(--surface);border-radius:4px}
+.check-line{margin:9px 0;color:var(--text)}
+input[type=checkbox]{accent-color:#d3a44e;width:16px;height:16px;flex:none}
 @media(max-width:700px){
  .crest{width:31px;height:36px}.brand{gap:4px}.topbar h1{font-size:27px}
  section{padding:12px}.skill-title b{font-size:13px}.skill-seal{width:19px;height:19px;font-size:12px}

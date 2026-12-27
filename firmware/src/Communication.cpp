@@ -46,7 +46,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.8.2"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.8.3"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
@@ -109,6 +109,8 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;
+  data["autoDiscardMask"]=g.progress.autoDiscardMask; data["autoDiscardBoss"]=bool(g.progress.autoDiscardBoss);
+  data["autoDiscarded"]=g.progress.autoDiscarded;
   if(g.progress.pendingBossLoot.id) {
    const auto &item=g.progress.pendingBossLoot; JsonObject row=data["pendingBossLoot"].to<JsonObject>();
    row["id"]=item.id; row["kind"]=item.kind; row["name"]=gearName(item.kind);
@@ -122,6 +124,11 @@ void Communication::respond(Game& g,const char* line) {
    row["name"]=gearName(item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
    row["equipped"]=item.kind<GearSlots && g.progress.equipped[item.kind]==item.id;
   }
+ } else if(!strcmp(type,"SET_AUTO_DISCARD")) {
+  uint32_t mask=req["payload"]["mask"]|256u;
+  bool boss=req["payload"]["includeBoss"]|false, purge=req["payload"]["purgeExisting"]|false;
+  if(!setAutoDiscard(g.progress,mask,boss,purge)) {ok=false;out["error"]="invalid_rarity_filter";}
+  else saveProgress(g.progress);
  } else if(!strcmp(type,"EQUIP_ITEM") || !strcmp(type,"UNEQUIP_ITEM") || !strcmp(type,"DISCARD_ITEM")) {
   bool changed=!strcmp(type,"EQUIP_ITEM") ? equipGear(g.progress,req["payload"]["id"]|0u)
    :!strcmp(type,"DISCARD_ITEM") ? discardGear(g.progress,req["payload"]["id"]|0u)

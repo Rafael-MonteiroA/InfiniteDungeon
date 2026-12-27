@@ -1,7 +1,9 @@
 #pragma once
 #include "GameTypes.h"
 namespace dungeon {
-bool awardGear(Progress&,uint32_t salt);
+bool awardGear(Progress&,uint32_t salt,bool applyFilter=true);
+bool canAwardGear(const Progress&,uint32_t salt);
+bool setAutoDiscard(Progress&,uint32_t mask,bool includeBoss,bool purgeExisting);
 bool equipGear(Progress&,uint32_t id);
 bool unequipGear(Progress&,uint32_t slot);
 bool discardGear(Progress&,uint32_t id);

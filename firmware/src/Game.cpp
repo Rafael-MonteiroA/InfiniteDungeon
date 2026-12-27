@@ -78,7 +78,7 @@ void Game::tick(float dt) {
   float d=distance(hero.x,hero.y,e.x,e.y);
   if(d<best) {best=d;tx=e.x;ty=e.y;fighting=true;}
  }
- bool hasSpace=false; for(const auto &g:progress.gear) if(!g.id) hasSpace=true;
+ bool hasSpace=canAwardGear(progress,progress.room+1);
  uint8_t exit=0;
  if(!fighting && room.hasChest && !room.chestOpen && hasSpace) {
   tx=room.chestX;ty=room.chestY;

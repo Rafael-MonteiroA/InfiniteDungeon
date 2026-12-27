@@ -31,6 +31,8 @@ Em Mercado e forja, com firmware 0.7, é possível comprar poções e equipament
 
 Na versão 0.8.2, a placa envia respostas USB em pequenos blocos sem interromper o jogo quando o computador demora a ler. O Companion tenta reconectar automaticamente. Ações de compra e exclusão não são repetidas automaticamente após falhas de comunicação.
 
+Em **Inventário → Descarte automático**, selecione as raridades e salve o filtro na placa. Por padrão ele está desligado. Itens equipados, compras do mercado e recompensas já reservadas são protegidos. Novos itens de chefes só entram no filtro se a opção correspondente for ativada. A limpeza de itens já guardados exige confirmação e inclui peças compradas que não estejam equipadas.
+
 Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companion`, execute `npm install` e `npm run tauri -- dev`. Para compilar um executável use `npm run tauri -- build --no-bundle`. Selecione a porta USB e conecte.
 
 ## Testes

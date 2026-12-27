@@ -8,6 +8,7 @@ import {SkillTree,Skills} from './SkillTree';
 import {Market,MarketData} from './Market';
 import {AutoDiscard} from './AutoDiscard';
 import {AutoGear} from './AutoGear';
+import {MiningPanel} from './MiningPanel';
 import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems';
 import './style.css';
 import './rpg.css';
@@ -25,6 +26,7 @@ const pages=[
  {id:'journey',label:'Jornada',icon:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4'},
  {id:'skills',label:'Habilidades',icon:'M12 3v6 M5 15l7-6 7 6 M3 15h4v5H3z M17 15h4v5h-4z M10 2h4v5h-4z'},
  {id:'market',label:'Mercado e forja',icon:'M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-7h6v7'},
+ {id:'mining',label:'Mineração',icon:'M5 5l4-2 12 12-3 3z M15 4l4 4 M3 21l10-10'},
  {id:'looks',label:'Aparências',icon:'M8 3h8l2 5-3 3v10H9V11L6 8z'}
 ] as const;
 type Page=typeof pages[number]['id'];
@@ -145,6 +147,7 @@ function App(){
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
  </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
+ <div hidden={page!=='mining'}><MiningPanel connected={linkState==='online'} port={port} firmware={status?.firmware}/></div>
  {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
  {!status&&!showCreation&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
  {showCreation&&<CreateCharacter onAction={characterAction} existing={!!status&&!status.characterRequired} supported={adventureSupported&&hasCharacterCreation(status?.firmware)} current={status?.classId||1}/>}

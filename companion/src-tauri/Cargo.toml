@@ -1,6 +1,6 @@
 [package]
 name = "infinite-dungeon-companion"
-version = "0.9.3"
+version = "0.9.11"
 edition = "2021"
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -8,3 +8,8 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serialport = "4"
 serde_json = "1"
+sha2 = "0.10"
+hex = "0.4"
+num-bigint = "0.4"
+native-tls = "0.2"
+url = "2"

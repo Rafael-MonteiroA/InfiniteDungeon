@@ -1,5 +1,27 @@
 # Mineração USB experimental
 
+## Pelo Companion Windows
+
+Baixe o arquivo `Infinite-Dungeon-Companion-0.9.11-windows-x64.zip` na
+[versão 0.9.11](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/tag/v0.9.11).
+Extraia o ZIP e abra o executável. O Windows precisa do Microsoft WebView2 Runtime.
+O firmware da LilyGO deve ser 0.9.10 ou posterior.
+
+1. Feche o minerador USB antigo e qualquer outro programa que use a porta serial.
+2. Conecte a LilyGO pelo cabo de dados, selecione A na tela inicial e conecte a porta no Companion.
+3. Abra **Mineração** no menu lateral. Informe a URL Stratum, o identificador da sua pool e a senha do worker, se exigida.
+4. Clique em **Iniciar mineração**. As demais seções do Companion continuam disponíveis na mesma conexão USB.
+5. Para encerrar, clique em **Parar mineração** ou desconecte a placa no Companion.
+
+As configurações do painel ficam na memória da sessão e não são gravadas no projeto.
+O painel mostra a taxa, a temperatura e as shares aceitas ou rejeitadas.
+Uma falha de conexão interrompe a sessão e exibe um erro. Verifique os dados e inicie novamente.
+Se a placa ficar desconectada do aplicativo, o firmware interrompe o cálculo após cerca de 10 segundos.
+
+## Pela linha de comando
+
+As instruções abaixo são para uso independente do Companion. A porta USB deve ficar livre.
+
 A LilyGO T-Display S3 calcula os nonces SHA256d. O programa no computador recebe trabalhos da pool Stratum, prepara os cabeçalhos, encaminha os trabalhos por USB e verifica resultados antes de enviá-los à pool. O PC participa da comunicação e da preparação dos trabalhos, sem executar a busca de nonces. A placa precisa permanecer conectada ao PC durante a mineração USB. O jogo continua rodando na placa.
 
 ## Requisitos

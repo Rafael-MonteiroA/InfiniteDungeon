@@ -4,6 +4,13 @@ RPG autônomo top-down para LilyGO T-Display S3, com Companion Windows por USB.
 
 ## Atualização 0.9.10
 
+### Companion 0.9.11 para Windows
+
+Baixe o aplicativo em [Releases](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/tag/v0.9.11).
+O painel **Mineração** usa a mesma conexão USB das telas do personagem.
+Feche o minerador externo antes de conectar a placa. Consulte o
+[guia de configuração](docs/mining-usb.md) para informar sua pool e seu identificador.
+
 O firmware inclui mineração experimental SHA256d na própria placa, com meta de aproximadamente 10 kH/s e pausa térmica automática. Um teste curto na T-Display S3 mediu cerca de 9,95 kH/s. A taxa e a temperatura variam conforme a unidade e a carga do jogo. A mineração USB exige um programa no computador para conversar com a pool.
 
 Leia [o guia de mineração USB](docs/mining-usb.md) para instalar dependências, configurar sua própria carteira e pool, iniciar e parar o processo e resolver problemas. Nenhuma carteira vem configurada no projeto.

@@ -33,6 +33,7 @@ function Crest(){return <svg viewBox="0 0 48 48" aria-hidden="true" className="c
 function App(){
  const [page,setPage]=useState<Page>('home');
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
+ const [linkState,setLinkState]=useState<'offline'|'connecting'|'online'|'reconnecting'>('offline');
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState('');
  const [inventory,setInventory]=useState<Inventory|null>(null),[skills,setSkills]=useState<Skills|null>(null);
  const [market,setMarket]=useState<MarketData|null>(null);
@@ -43,8 +44,8 @@ function App(){
   const r=await invoke<{success:boolean,data:T,error?:string}>('request',{port,command,payload});
   if(!r.success)throw Error(r.error||'Comando recusado');return r.data;
  }
- async function connect(){try{const s=await send('GET_STATUS');setStatus(s);setActive(true);setError('');}catch(e){setError(String(e));}}
- function disconnect(){setActive(false);setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
+ function connect(){setLinkState('connecting');setActive(true);setError('');}
+ function disconnect(){setActive(false);setLinkState('offline');setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
  useEffect(()=>{
   if(page!=='market'||!active||!hasMarket(status?.firmware))return;
@@ -52,16 +53,21 @@ function App(){
   void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(e=>{if(!stopped)setError(String(e));});
   return()=>{stopped=true;};
  },[page,active,port,status?.firmware,inventory]);
- useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1;let timer:ReturnType<typeof setTimeout>;
-  async function poll(){try{const s=await send('GET_STATUS');if(stopped)return;setStatus(s);setError('');
+ useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
+  async function poll(){try{const s=await send('GET_STATUS');if(stopped)return;setStatus(s);setLinkState('online');setError('');failures=0;
    if(s.roomType){const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped)setMap(m);}
    if(s.room!==room||s.roomType==='Boss'){const inv=await send<Inventory>('GET_INVENTORY');room=s.room;if(!stopped)setInventory(inv);}
    if(s.level!==level){const tree=await send<Skills>('GET_SKILLS');level=s.level;if(!stopped)setSkills(tree);}
-  }catch(e){if(!stopped)setError('Reconectando: '+String(e));}
-  if(!stopped)timer=setTimeout(poll,1200);}
+  }catch(e){if(!stopped){failures++;setLinkState('reconnecting');setError('USB interrompida. Reconectando automaticamente. '+String(e));}}
+  if(!stopped)timer=setTimeout(poll,failures?Math.min(8000,1200*failures):1200);}
   void poll();return()=>{stopped=true;clearTimeout(timer);};
  },[active,port]);
- async function action(cmd:string,p:object={}):Promise<boolean>{try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));if(page==='market')setMarket(await send<MarketData>('GET_MARKET'));setError('');return true;}catch(e){setError(String(e));return false;}}
+ async function action(cmd:string,p:object={}):Promise<boolean>{
+  if(linkState!=='online'){setError('Aguarde a reconexão antes de agir.');return false;}
+  let completed=false;
+  try{await send(cmd,p);completed=true;setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));if(page==='market')setMarket(await send<MarketData>('GET_MARKET'));setError('');return true;}
+  catch(e){setError(completed?'Ação concluída. Aguardando atualização dos dados.':String(e));return completed;}
+ }
  async function resetCharacter(){
   if(resetText!=='APAGAR'||resetting)return;
   setResetting(true);
@@ -71,10 +77,10 @@ function App(){
  }
  return <div className="app-shell"><aside className="sidebar"><div className="brand"><Crest/><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
  <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
- <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={active?'online':''}/>{active?'Conectado':'Desconectado'}</div>
+ <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={linkState==='online'?'online':''}/>{linkState==='online'?'Conectado':linkState==='connecting'?'Conectando':linkState==='reconnecting'?'Reconectando':'Desconectado'}</div>
  <select aria-label="Porta USB" value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecionar porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
- </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(active?'live':'')}>{active?'● Online':'● Offline'}</span></header>
+ </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
  {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
  {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}

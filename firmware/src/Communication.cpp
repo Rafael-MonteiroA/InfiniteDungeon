@@ -9,13 +9,30 @@
 #include <cstring>
 #include <esp_system.h>
 namespace dungeon {
+bool Communication::flushResponse() {
+ if(!outgoing.length()) return true;
+ int available=Serial.availableForWrite();
+ if(available>0) {
+  size_t amount=outgoing.length()-sent;
+  if(amount>size_t(available)) amount=available;
+  if(amount>96) amount=96;
+  size_t written=Serial.write(reinterpret_cast<const uint8_t*>(outgoing.c_str()+sent),amount);
+  if(written) { sent+=written; lastProgress=millis(); }
+ }
+ if(sent>=outgoing.length() || uint32_t(millis()-lastProgress)>1800) {
+  outgoing=""; sent=0; return true;
+ }
+ return false;
+}
 void Communication::poll(Game& g) {
+ if(!flushResponse()) return;
  unsigned budget=96;
  while(Serial.available() && budget--) {
   char c=char(Serial.read());
   if(c=='\n') {
    if(!discard && count) { line[count]=0; respond(g,line); }
    count=0; discard=false;
+   if(outgoing.length()) break;
   } else if(c!='\r' && !discard) {
    if(count<sizeof(line)-1) line[count++]=c; else discard=true;
   }
@@ -29,7 +46,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.8.1"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.8.2"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
@@ -127,6 +144,8 @@ void Communication::respond(Game& g,const char* line) {
   else g.profile=static_cast<Profile>(p);
  } else { ok=false; out["error"]="unsupported_command"; }
  out["success"]=ok; if(!ok) out.remove("data");
- serializeJson(out,Serial); Serial.println();
+ // A leading newline also resynchronizes the host after an interrupted frame.
+ outgoing="\n"; serializeJson(out,outgoing); outgoing+="\n";
+ sent=0; lastProgress=millis();
 }
 }

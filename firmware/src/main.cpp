@@ -11,7 +11,11 @@ static Input input;
 static Communication communication;
 static bool info=false;
 void setup() {
- Serial.begin(115200); input.begin();
+ Serial.begin(115200);
+#if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
+ Serial.setTxTimeoutMs(0);
+#endif
+ input.begin();
  Progress p; loadProgress(p); game.begin(p);
  if(!renderer.begin()) {
   Serial.println("Display framebuffer allocation failed");

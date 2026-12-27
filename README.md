@@ -29,6 +29,8 @@ O catálogo do Companion mostra todas as 32 habilidades mesmo com firmware antig
 
 Em Mercado e forja, com firmware 0.7, é possível comprar poções e equipamentos aleatórios e melhorar peças com ouro. Os preços e limites são validados pela placa e as alterações são salvas.
 
+Na versão 0.8.2, a placa envia respostas USB em pequenos blocos sem interromper o jogo quando o computador demora a ler. O Companion tenta reconectar automaticamente. Ações de compra e exclusão não são repetidas automaticamente após falhas de comunicação.
+
 Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companion`, execute `npm install` e `npm run tauri -- dev`. Para compilar um executável use `npm run tauri -- build --no-bundle`. Selecione a porta USB e conecte.
 
 ## Testes

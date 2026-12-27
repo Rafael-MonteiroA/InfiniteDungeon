@@ -71,7 +71,7 @@ int main() {
  Game healing; healing.begin(herbal); healing.hero.hp=20; healing.tick(Tick); assert(healing.hero.hp==75 && healing.progress.potions==0);
  Room bossRoom; bossRoom.enemyCount=1; auto &king=bossRoom.enemies[0];
  king.x=30; king.y=72; king.hp=king.maxHp=100; king.kind=Kind::King; king.alive=true;
- Hero champion; champion.swings=3; Progress battle;
+ Hero champion; champion.swings=3; Progress battle; battle.classId=0;
  battle.skillMask=(1u<<static_cast<unsigned>(Skill::Slayer))|(1u<<static_cast<unsigned>(Skill::BattleRhythm))|(1u<<static_cast<unsigned>(Skill::RoyalGuard));
  Mood battleMood=Mood::Explore; stepCombat(champion,bossRoom,battle,Tick,battleMood);
  assert(std::abs(king.hp-81.25f)<0.01f);
@@ -114,7 +114,7 @@ int main() {
  assert(fallen.progress.level==12 && fallen.progress.gold==123 && fallen.progress.skillMask==0x80000001u);
  assert(fallen.progress.gear[0].power==5 && fallen.progress.bestFloor==25 && fallen.progress.deaths==1);
  Room fight; fight.enemyCount=1; auto &e=fight.enemies[0]; e.x=30;e.y=72;e.hp=e.maxHp=100;e.kind=Kind::Skeleton;e.alive=true;
- Hero hero; hero.x=24;hero.y=72;hero.swings=2; Progress p; p.skillMask=(1u<<1)|(1u<<2); Mood mood=Mood::Explore;
+ Hero hero; hero.x=24;hero.y=72;hero.swings=2; Progress p; p.classId=0; p.skillMask=(1u<<1)|(1u<<2); Mood mood=Mood::Explore;
  stepCombat(hero,fight,p,Tick,mood); assert(e.hp==82 && e.windup>0 && hero.hp==100);
  e.windup=Tick/2; stepCombat(hero,fight,p,Tick,mood); assert(hero.hp==96.5f);
  std::puts("Top-down: 30 seeds, connected rooms, progression, combat and equipment passed.");

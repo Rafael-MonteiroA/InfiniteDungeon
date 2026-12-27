@@ -1,4 +1,4 @@
-# Infinite Dungeon — Dungeon Realms 0.8
+# Infinite Dungeon — Dungeon Realms 0.9
 RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
 ## Jogabilidade
@@ -12,6 +12,19 @@ A fase avança pela rota principal. Cada décima fase contém um chefe. Após ve
 Ao cair, o herói retorna à fase 1 com nível, XP, ouro, habilidades, equipamentos e poções restantes. O recorde fica salvo. Chefes concedem uma peça épica ou superior. As chances são 53% épico, 35% lendário, 10% mítico, 1,9% secreto e 0,1% cósmico. Com o inventário cheio, até oito recompensas ficam na reserva e a expedição continua. Excedentes são convertidos em ouro. Ao liberar espaço, as recompensas são recolhidas automaticamente.
 
 O botão **Apagar personagem** na seção Jornada inicia uma nova jornada após digitar APAGAR. Essa ação remove o progresso anterior. O formato de save 7 migra os formatos 1 a 6.
+
+## Classes e sistemas da versão 0.9
+Em uma jornada nova, o Companion abre a criação de personagem. Escolha guerreiro, assassino ou mago antes de iniciar a exploração. A classe fica fixa até apagar o personagem. Saves antigos são migrados como guerreiro, preservando o progresso.
+
+O guerreiro tem resistência e fúria com pouca vida. O assassino ataca mais rápido e ganha dano a cada terceiro golpe. O mago ataca à distância e lança uma flecha glacial a cada quarto golpe.
+
+Em Visão geral, escolha um companheiro de cura, dano ou coleta. Em Inventário, abaixo dos equipamentos, há três espaços de relíquias. Cada sala de chefe tem 5% de chance de gerar um chefe especial mais forte, que garante uma relíquia. As oito raridades usam a escala existente. Em cada família, apenas a relíquia equipada mais rara fornece seu bônus.
+
+Salas sem chefe têm 5% de chance de conter uma única criatura elite. Ela concede uma essência ao morrer. Em Mercado e forja, a fusão consome três peças não equipadas do mesmo tipo e raridade e uma essência, criando uma peça da raridade seguinte. Novas receitas e itens específicos ficam para uma etapa futura.
+
+Armas de raridade lendária ou superior podem ter roubo de vida ou efeito de gelo. O efeito aparece no cartão da arma.
+
+O save 9 migra os formatos 1 a 8. A escolha de classe é validada pelo firmware.
 
 ## Firmware
 Instale PlatformIO. Na raiz execute `pio run -d firmware`. Para gravar na placa confirmada T-Display S3 padrão, execute `pio run -d firmware -t upload --upload-port COM5`, substituindo a porta pela real. Feche a conexão do Companion antes de gravar. A gravação substitui o firmware. Evite apagar toda a flash se quiser preservar o progresso.
@@ -38,7 +51,7 @@ Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companio
 ## Testes
 Na raiz, com C++17 execute:
 ```
-g++ -O2 -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp firmware/src/Appearance.cpp -o engine-test
+g++ -O2 -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp firmware/src/Appearance.cpp firmware/src/AdventureSystems.cpp -o engine-test
 ```
 Execute `engine-test`. Os testes cobrem conectividade de salas, movimento, combate, progressão e desbloqueios. A validação visual e de desempenho na placa permanece necessária para a versão top-down.
 
@@ -46,4 +59,4 @@ Para testar a migração de saves em memória, compile também:
 ```
 g++ -std=c++17 -Itests/fakes -Ifirmware/include -Ifirmware/src tests/save.cpp firmware/src/SaveManager.cpp -o save-test
 ```
-O teste usa uma implementação em memória de Preferences e verifica os formatos 1 a 4 e o ciclo de gravação e leitura do formato 5.
+O teste usa uma implementação em memória de Preferences e verifica a migração dos formatos 1 a 8 e o ciclo de gravação e leitura do formato 9. O arquivo tests/adventure.cpp cobre classes, relíquias, fusão e distribuição dos encontros.

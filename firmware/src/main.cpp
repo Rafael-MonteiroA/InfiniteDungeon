@@ -16,7 +16,7 @@ void setup() {
  Serial.setTxTimeoutMs(0);
 #endif
  input.begin();
- Progress p; loadProgress(p); game.begin(p);
+ Progress p; if(!loadProgress(p)) {p.classId=0; p.seed=esp_random(); if(!p.seed) p.seed=12345;} game.begin(p);
  if(!renderer.begin()) {
   Serial.println("Display framebuffer allocation failed");
   while(true) delay(1000);

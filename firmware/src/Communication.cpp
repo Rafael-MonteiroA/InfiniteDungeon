@@ -6,6 +6,7 @@
 #include "Skills.h"
 #include "Appearance.h"
 #include "WorldGenerator.h"
+#include "AdventureSystems.h"
 #include <cstring>
 #include <esp_system.h>
 namespace dungeon {
@@ -45,8 +46,29 @@ void Communication::respond(Game& g,const char* line) {
  out["type"]="RESPONSE"; out["requestId"]=req["requestId"]|0;
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
+ else if(!g.progress.classId && strncmp(type,"GET_",4) && strcmp(type,"CREATE_CHARACTER") && strcmp(type,"RESET_CHARACTER")) {
+  ok=false; out["error"]="character_required";
+ }
+ else if(!strcmp(type,"CREATE_CHARACTER")) {
+  if(!createCharacter(g.progress,req["payload"]["classId"]|0u)) {ok=false;out["error"]="class_locked";}
+  else {g.begin(g.progress); if(!saveProgress(g.progress)) {ok=false;out["error"]="save_failed";}}
+ }
+ else if(!strcmp(type,"SET_COMPANION")) {
+  if(!selectCompanion(g.progress,req["payload"]["id"]|99u)) {ok=false;out["error"]="invalid_companion";}
+  else saveProgress(g.progress);
+ }
+ else if(!strcmp(type,"EQUIP_RELIC")) {
+  if(!equipRelic(g.progress,req["payload"]["index"]|0u,req["payload"]["slot"]|99u)) {ok=false;out["error"]="invalid_relic";}
+  else saveProgress(g.progress);
+ }
+ else if(!strcmp(type,"FUSE_GEAR")) {
+  if(!fuseGear(g.progress,req["payload"]["a"]|0u,req["payload"]["b"]|0u,req["payload"]["c"]|0u)) {ok=false;out["error"]="invalid_fusion";}
+  else saveProgress(g.progress);
+ }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.8.3"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.0"; data["level"]=g.progress.level;
+  data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
+  data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
@@ -55,6 +77,7 @@ void Communication::respond(Game& g,const char* line) {
   data["paused"]=g.paused; data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
   data["roomType"]=roomTypeName(g.room.type); data["mapX"]=g.progress.mapX; data["mapY"]=g.progress.mapY;
+  data["specialBoss"]=g.room.type==RoomType::Boss && g.room.enemies[0].kind==Kind::Sovereign;
   data["requestedDoor"]=g.requestedDoor;
   data["appearance"]=g.progress.appearance;
   JsonArray looks=data["appearances"].to<JsonArray>();
@@ -109,6 +132,13 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;
+  data["relicSlots"].to<JsonArray>();
+  for(auto slot:g.progress.relicSlots) data["relicSlots"].add(slot);
+  JsonArray relics=data["relics"].to<JsonArray>();
+  for(unsigned i=0;i<24;i++) if(g.progress.relics[i]) {
+   JsonObject row=relics.add<JsonObject>(); row["index"]=i+1; row["family"]=i/8;
+   row["rarity"]=rarityName(i%8); row["count"]=g.progress.relics[i];
+  }
   data["autoDiscardMask"]=g.progress.autoDiscardMask; data["autoDiscardBoss"]=bool(g.progress.autoDiscardBoss);
   data["autoDiscarded"]=g.progress.autoDiscarded;
   if(g.progress.pendingBossLoot.id) {
@@ -122,6 +152,7 @@ void Communication::respond(Game& g,const char* line) {
   for(const auto &item:g.progress.gear) if(item.id) {
    JsonObject row=items.add<JsonObject>(); row["id"]=item.id; row["kind"]=item.kind;
    row["name"]=gearName(item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
+   if(item.kind==0 && item.rarity>=4) row["effect"]=(item.id%2)?"leech":"frost";
    row["equipped"]=item.kind<GearSlots && g.progress.equipped[item.kind]==item.id;
   }
  } else if(!strcmp(type,"SET_AUTO_DISCARD")) {
@@ -139,7 +170,7 @@ void Communication::respond(Game& g,const char* line) {
   const char* confirmation=req["payload"]["confirmation"]|"";
   if(strcmp(confirmation,"APAGAR")) { ok=false; out["error"]="confirmation_required"; }
   else {
-   Progress fresh; fresh.seed=esp_random(); if(!fresh.seed) fresh.seed=12345;
+   Progress fresh; fresh.classId=0; fresh.seed=esp_random(); if(!fresh.seed) fresh.seed=12345;
    if(!clearProgress() || !saveProgress(fresh)) { ok=false; out["error"]="save_failed"; }
    else { g=Game{}; g.begin(fresh); }
   }

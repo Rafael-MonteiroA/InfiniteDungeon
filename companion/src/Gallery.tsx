@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PixelArt,HeroArt,rarityColor} from './PixelArt';
-type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
+type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean,effect?:string};
 type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
 const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
 const art=['weapon','helmet','armor','boots','accessory'];
@@ -27,6 +27,7 @@ export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){
  <div className="item-image"><PixelArt kind={art[item.kind]} rarity={item.rarity} size={80}/></div>
  <small>{rarityNames[item.rarity]||item.rarity}</small><h3>{kinds[item.kind]}</h3>
  <strong>+{bonus(item)} {stat(item.kind)}</strong>
+ {item.effect&&<small>{item.effect==='leech'?'Roubo de vida · 8% do dano':'Gelo · desacelera inimigos'}</small>}
  <p className={delta>=0?'gain':'loss'}>{item.equipped?'Equipado':current?(delta>0?'+':'')+delta+' '+stat(item.kind)+' vs. atual':'Slot livre'}</p>
  <div className="row"><button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>
  {!item.equipped&&pendingDelete!==item.id&&<button className="subtle" onClick={()=>setPendingDelete(item.id)}>Descartar</button>}</div>

@@ -1,0 +1,53 @@
+import React,{useState} from 'react';
+import {HeroArt} from './PixelArt';
+type Action=(cmd:string,p?:object)=>Promise<boolean>;
+type Relic={index:number,family:number,rarity:string,count:number};
+type Item={id:number,kind:number,rarity:string,equipped:boolean};
+const classes=[
+ {name:'Guerreiro',desc:'Couraça reduz o dano recebido em 8%. Fúria aumenta o dano em 10% abaixo de metade da vida.'},
+ {name:'Assassino',desc:'Ataca mais rápido. Golpe furtivo causa 25% de dano extra a cada terceiro ataque.'},
+ {name:'Mago',desc:'Ataca de longe. Flecha glacial causa 30% de dano extra e desacelera a cada quarto ataque.'}
+];
+const companions=['Nenhum','Guardião · cura periódica','Fagulha · +2 de dano','Batedor · ouro extra'];
+const families=['Guardião · reduz dano','Fúria · aumenta dano','Prosperidade · ouro extra'];
+const rarity:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
+export function CreateCharacter({onAction}:{onAction:Action}){
+ const [choice,setChoice]=useState(1),[busy,setBusy]=useState(false);
+ return <section className="creation-panel"><div className="eyebrow">NOVA JORNADA</div><h2>Criação de personagem</h2>
+ <p>Escolha sua classe. Ela permanece fixa até você apagar o personagem e iniciar uma nova jornada.</p>
+ <div className="skill-grid">{classes.map((c,i)=><article className={'skill-card '+(choice===i+1?'selected-class':'')} key={c.name}>
+ <HeroArt appearance={i} equippedKinds={[0,1,2,3]}/><h3>{c.name}</h3><p>{c.desc}</p>
+ <button onClick={()=>setChoice(i+1)}>{choice===i+1?'Selecionada':'Selecionar'}</button></article>)}</div>
+ <button className="primary" disabled={busy} onClick={async()=>{setBusy(true);try{await onAction('CREATE_CHARACTER',{classId:choice});}finally{setBusy(false);}}}>Iniciar jornada</button>
+ </section>;
+}
+export function CompanionSelect({id,onAction}:{id:number,onAction:Action}){
+ return <section><h2>Companheiro</h2><p>Seu companheiro acompanha o herói automaticamente.</p>
+ <select aria-label="Companheiro" value={id} onChange={e=>void onAction('SET_COMPANION',{id:Number(e.target.value)})}>
+ {companions.map((c,i)=><option key={c} value={i}>{c}</option>)}</select></section>;
+}
+export function Relics({relics=[],slots=[0,0,0],onAction}:{relics?:Relic[],slots?:number[],onAction:Action}){
+ return <section><div className="eyebrow">ARTEFATOS</div><h2>Relíquias</h2>
+ <p>Chefes especiais têm 5% de chance de aparecer em salas de chefe. Cada vitória garante uma relíquia. Em cada família, a relíquia equipada mais rara define o bônus.</p>
+ <div className="skill-grid">{slots.map((index,slot)=><label key={slot}>Espaço {slot+1}
+ <select value={index} onChange={e=>void onAction('EQUIP_RELIC',{slot,index:Number(e.target.value)})}>
+ <option value={0}>Vazio</option>{relics.map(r=><option key={r.index} value={r.index}>{families[r.family]} · {rarity[r.rarity]} ({r.count})</option>)}
+ </select></label>)}</div>
+ <div className="skill-grid">{relics.map(r=><article className="skill-card" key={r.index}>
+ <b>◆ {families[r.family]}</b><small>{rarity[r.rarity]} · {r.count} unidade(s)</small></article>)}</div>
+ {!relics.length&&<p>Nenhuma relíquia encontrada. Derrote um chefe especial para obter a primeira.</p>}</section>;
+}
+export function Fusion({items,essence,onAction}:{items:Item[],essence:number,onAction:Action}){
+ const [ids,setIds]=useState([0,0,0]),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false);
+ const available=items.filter(i=>!i.equipped&&i.rarity!=='Cosmic');
+ const selected=ids.map(id=>available.find(i=>i.id===id));
+ const valid=new Set(ids).size===3 && selected.every(Boolean) &&
+  selected.every(i=>i?.kind===selected[0]?.kind&&i?.rarity===selected[0]?.rarity);
+ return <section><h2>Fusão de equipamentos</h2><p>Funda três peças guardadas do mesmo tipo e raridade em uma peça da raridade seguinte. Custa uma essência de elite · {essence} disponível(is).</p>
+ <div className="skill-grid">{ids.map((id,n)=><label key={n}>Peça {n+1}<select value={id} onChange={e=>{setIds(ids.map((v,i)=>i===n?Number(e.target.value):v));setConfirm(false);}}>
+ <option value={0}>Selecionar</option>{available.map(i=><option key={i.id} value={i.id}>#{i.id} · {['Arma','Elmo','Armadura','Botas','Acessório'][i.kind]} · {rarity[i.rarity]}</option>)}</select></label>)}</div>
+ {!confirm?<button disabled={!valid||!essence} onClick={()=>setConfirm(true)}>Preparar fusão</button>:<div className="delete-confirm">
+ <p>As três peças e uma essência serão consumidas permanentemente.</p>
+ <button disabled={busy||!valid} onClick={async()=>{setBusy(true);try{if(await onAction('FUSE_GEAR',{a:ids[0],b:ids[1],c:ids[2]})){setIds([0,0,0]);setConfirm(false);}}finally{setBusy(false);}}}>Confirmar fusão</button>
+ <button onClick={()=>setConfirm(false)}>Cancelar</button></div>}</section>;
+}

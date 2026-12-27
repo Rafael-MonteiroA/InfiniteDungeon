@@ -22,9 +22,10 @@ Room generateRoom(uint32_t seed,uint32_t x,int32_t y,uint32_t heroLevel) {
   if(!boss && (spine>>8)%100<38) r.doors|=South;
  } else r.doors=y<0?South:North;
  uint32_t v=mix(spine^uint32_t(y)*0x85ebca6bu);
+ bool eliteRoll=!boss && mix(spine^uint32_t(y)*0x85ebca6bu^0x91b3u)%100<5;
  if(boss) r.type=RoomType::Boss;
+ else if(eliteRoll) r.type=RoomType::Elite;
  else if(y!=0) r.type=(v%4==0)?RoomType::Rest:RoomType::Treasure;
- else if(x && v%9==0) r.type=RoomType::Elite;
  else if(x && v%7==0) r.type=RoomType::Trap;
  for(int ty=0;ty<MapH;ty++) for(int tx=0;tx<MapW;tx++) {
   auto &tile=r.tiles[ty*MapW+tx];
@@ -52,7 +53,7 @@ Room generateRoom(uint32_t seed,uint32_t x,int32_t y,uint32_t heroLevel) {
  if(r.type==RoomType::Trap) { r.tiles[4*MapW+6]=Tile::Hazard; r.tiles[4*MapW+12]=Tile::Hazard; }
  r.hasChest=r.type!=RoomType::Rest && !boss;
  r.chestX=center(16); r.chestY=center(4);
- r.enemyCount=boss?1:r.type==RoomType::Rest?0:r.type==RoomType::Elite?3:2;
+ r.enemyCount=boss?1:r.type==RoomType::Rest?0:2;
  static const Kind pools[5][4]={
   {Kind::Skeleton,Kind::Bat,Kind::Slime,Kind::Skeleton},
   {Kind::Wraith,Kind::Bat,Kind::Golem,Kind::Wraith},
@@ -65,10 +66,11 @@ Room generateRoom(uint32_t seed,uint32_t x,int32_t y,uint32_t heroLevel) {
  float damageScale=(1.f+0.045f*float(x)+0.12f*float(chapter))*
   (1.f+std::min(1.4f,0.035f*float(heroLevel>0?heroLevel-1:0)));
  for(int i=0;i<r.enemyCount;i++) {
-  Kind k=boss?Kind::King:pools[chapter%5][next(v)%4];
+  Kind k=boss?(mix(spine^0xa57f31u)%100<5?Kind::Sovereign:Kind::King):pools[chapter%5][next(v)%4];
   float hp=38;
   switch(k) {
    case Kind::King:hp=190;break;
+   case Kind::Sovereign:hp=285;break;
    case Kind::Bat:hp=26;break;
    case Kind::Slime:hp=32;break;
    case Kind::Wraith:hp=34;break;
@@ -78,10 +80,12 @@ Room generateRoom(uint32_t seed,uint32_t x,int32_t y,uint32_t heroLevel) {
    case Kind::Revenant:hp=43;break;
    default:break;
   }
-  hp*=depth*levelScale*(r.type==RoomType::Elite?1.18f:1.f);
+  bool elite=r.type==RoomType::Elite && i==0;
+  hp*=depth*levelScale*(elite?1.55f:1.f);
   r.enemies[i].x=center(boss?13:8+i*3); r.enemies[i].y=center(4);
   r.enemies[i].hp=r.enemies[i].maxHp=hp; r.enemies[i].damageScale=damageScale;
   r.enemies[i].kind=k; r.enemies[i].alive=true; r.enemies[i].cooldown=0.8f;
+  r.enemies[i].elite=elite; if(elite) r.enemies[i].damageScale*=1.25f;
  }
  return r;
 }

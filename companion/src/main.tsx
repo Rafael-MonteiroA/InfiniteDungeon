@@ -7,12 +7,13 @@ import {DungeonMap,DungeonSnapshot} from './DungeonMap';
 import {SkillTree,Skills} from './SkillTree';
 import {Market,MarketData} from './Market';
 import {AutoDiscard} from './AutoDiscard';
+import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems';
 import './style.css';
 import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
-type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number};
+type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
 const pages=[
  {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
  {id:'map',label:'Mapa',icon:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15'},
@@ -85,18 +86,25 @@ function App(){
  {error&&<p role="alert">{error}</p>}
  {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
  {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
- {status&&<>
+ {status?.characterRequired&&<CreateCharacter onAction={action}/>}
+ {status&&!status.characterRequired&&<>
  <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>
  <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
  <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p></div></div>
  <div className="stats">{[[status.gold,'Ouro'],[status.kills,'Vitórias'],[status.deaths,'Derrotas'],[status.potions,'Poções']].map(([n,l])=><div key={l}><b>{n}</b><small>{l}</small></div>)}</div>
+ {status.classId&&<p>Classe · {['','Guerreiro','Assassino','Mago'][status.classId]}</p>}
  {status.bestFloor!==undefined&&<p>Capítulo {status.chapter} · Recorde {status.bestFloor} · Chefes derrotados {status.bossKills} · Próximo chefe na fase {Math.ceil((status.floor||1)/10)*10}</p>}</section>
- <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p><div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
- <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section></div>
+ <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p>
+ {status.specialBoss&&<p>♛ Chefe especial · recompensa de relíquia garantida</p>}
+ {status.roomType==='Elite'&&<p>◆ Criatura elite · essência garantida</p>}
+ <div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
+ <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
+ {status.classId&&<CompanionSelect id={status.companion||0} onAction={action}/>}</div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
  <div hidden={page!=='inventory'}>{inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
  {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}
+ {inventory?.relicSlots&&<Relics relics={inventory.relics} slots={inventory.relicSlots} onAction={action}/>}
  </div>
  <div hidden={page!=='journey'}><FieldGuide level={status.level} room={status.bestFloor??status.room} kills={status.kills}/>
  <section><h2>Personagem</h2><p>Apagar o personagem remove nível, habilidades, ouro, equipamentos e recorde permanentemente.</p>
@@ -106,7 +114,8 @@ function App(){
  <button disabled={resetting} onClick={()=>{setConfirmReset(false);setResetText('');}}>Cancelar</button></div></>}
  </section></div>
  <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
- <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} items={inventory?.items||[]} onAction={action}/></div>
+ <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} items={inventory?.items||[]} onAction={action}/>
+ {status.essence!==undefined&&<Fusion items={inventory?.items||[]} essence={status.essence} onAction={action}/>}</div>
  <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
  {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
  </div></section></div></>}

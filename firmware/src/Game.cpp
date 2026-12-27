@@ -4,6 +4,7 @@
 #include "Combat.h"
 #include "Equipment.h"
 #include "Skills.h"
+#include "AdventureSystems.h"
 #include <cmath>
 #include <algorithm>
 namespace dungeon {
@@ -51,7 +52,7 @@ void Game::enterDoor(uint8_t d) {
  checkpoint=true;
 }
 void Game::tick(float dt) {
- checkpoint=false; if(paused) return;
+ checkpoint=false; if(paused || !progress.classId) return;
  float expectedMax=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0);
  if(expectedMax>hero.maxHp) { hero.hp+=expectedMax-hero.maxHp; hero.maxHp=expectedMax; }
  if(hero.hp<=0) {
@@ -61,6 +62,11 @@ void Game::tick(float dt) {
  }
  if(claimBossLoot(progress)) checkpoint=true;
  potionCooldown=std::max(0.f,potionCooldown-dt);
+ companionTime+=dt;
+ if(companionTime>=5) {
+  companionTime-=5;
+  if(progress.companion==1) hero.hp=std::min(hero.maxHp,hero.hp+3);
+ }
  mood=Mood::Explore;
  if(hasSkill(progress,Skill::SecondWind) && !secondWindUsed && hero.hp<hero.maxHp*0.2f) {
   hero.hp=std::min(hero.maxHp,hero.hp+20); secondWindUsed=true; mood=Mood::Heal;
@@ -106,11 +112,11 @@ void Game::tick(float dt) {
  }
  float dist=distance(hero.x,hero.y,tx,ty);
  hero.moving=false;
- if(fighting && dist<17) {
+ if(fighting && dist<attackRange(progress)-2) {
   float dx=tx-hero.x,dy=ty-hero.y;
   hero.facing=std::abs(dx)>std::abs(dy)?(dx>0?Facing::Right:Facing::Left):(dy>0?Facing::Down:Facing::Up);
  }
- if(!(fighting && dist<17) && dist>1) {
+ if(!(fighting && dist<attackRange(progress)-2) && dist>1) {
   navTime-=dt;
   if(navTime<=0 || std::abs(tx-goalX)>8 || std::abs(ty-goalY)>8) {
    if(!nextWaypoint(room,hero.x,hero.y,tx,ty,wayX,wayY)) {wayX=hero.x;wayY=hero.y;}
@@ -133,9 +139,10 @@ void Game::tick(float dt) {
   if(!hasSkill(progress,Skill::TrapMaster)) { hero.hp-=hasSkill(progress,Skill::Pathfinder)?1.5f:3.f; hero.hurt=0.22f; }
   hazardTime=0.8f;
  }
- uint32_t previousBossKills=progress.bossKills;
+ uint32_t previousBossKills=progress.bossKills, previousEssence=progress.essence;
  stepCombat(hero,room,progress,dt,mood);
  if(progress.bossKills!=previousBossKills) { progress.spineFlags|=1u; checkpoint=true; }
+ if(progress.essence!=previousEssence) checkpoint=true;
 }
 const char* Game::moodName() const {
  switch(mood) { case Mood::Attack:return "attack"; case Mood::Loot:return "loot";

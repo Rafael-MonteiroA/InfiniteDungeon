@@ -4,7 +4,8 @@ namespace dungeon {
 constexpr int MapW=20, MapH=9, TileSize=16, TileCount=MapW*MapH;
 constexpr float Tick=1.f/60, Speed=58, HeroRadius=4;
 enum class Mood : uint8_t { Explore, Approach, Attack, Loot, Heal, Dead };
-enum class Kind : uint8_t { Skeleton, Bat, Slime, King, Wraith, Golem, Stalker, Sentinel, Revenant };
+enum class Kind : uint8_t { Skeleton, Bat, Slime, King, Wraith, Golem, Stalker, Sentinel, Revenant, Sovereign };
+enum class ClassId : uint32_t { None, Warrior, Assassin, Mage };
 enum class Biome : uint8_t { Crypt, Cavern, Castle, Inferno, Frozen };
 enum class Profile : uint8_t { Aggressive, Defensive, Treasure, Explorer };
 enum class Tile : uint8_t { Floor, Wall, Pillar, Hazard };
@@ -14,7 +15,7 @@ enum class Facing : uint8_t { Down, Up, Left, Right };
 struct Enemy {
  float x=0,y=0,hp=0,maxHp=0,cooldown=0,phase=0; Kind kind=Kind::Skeleton; bool alive=false;
  float windup=0,hitFlash=0,lastDamage=0,routeTime=0,wayX=0,wayY=0;
- float damageScale=1; uint32_t attacks=0;
+ float damageScale=1,frozen=0; uint32_t attacks=0; bool elite=false;
 };
 struct Hero {
  float x=24,y=72,hp=100,maxHp=100,cooldown=0,hurt=0,attackFlash=0;
@@ -30,6 +31,9 @@ struct Progress {
  uint32_t bestFloor=1,bossKills=0; Gear pendingBossLoot{};
  Gear queuedBossLoot[7]{};
  uint32_t autoDiscardMask=0,autoDiscardBoss=0,autoDiscarded=0;
+ uint32_t classId=1, companion=0, essence=0;
+ // Three relic families, eight rarities each. Counts allow duplicate drops.
+ uint32_t relics[24]{}, relicSlots[3]{};
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

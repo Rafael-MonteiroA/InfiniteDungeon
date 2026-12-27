@@ -101,11 +101,12 @@ static void enemyArt(TFT_eSprite& s,const Enemy& e,int x,int y,float t) {
   s.fillRect(x-4,y-5+bob,3,2,0x2106); s.fillRect(x+1,y-5+bob,3,2,0x2106);
   s.fillRect(x-2,y+1+bob,4,4,0xFE20); s.drawPixel(x,y+2+bob,0xFFFF);
  } else {
-  uint16_t bone=e.kind==Kind::King?0xFE20:0xBDF1;
+  uint16_t bone=e.kind==Kind::Sovereign?0xF81F:e.kind==Kind::King?0xFE20:0xBDF1;
   s.fillRoundRect(x-5,y-5,10,10,3,bone);s.fillRect(x-4,y-1,3,3,0x2106);s.fillRect(x+1,y-1,3,3,0x2106);
   s.fillRect(x-3,y+4,6,3,0x7B8E);
-  if(e.kind==Kind::King) {s.fillRect(x-6,y-8,12,3,0xFE20);s.fillRect(x-5,y-10,2,3,0xFE20);}
+  if(e.kind==Kind::King || e.kind==Kind::Sovereign) {s.fillRect(x-6,y-8,12,3,bone);s.fillRect(x-5,y-10,2,3,bone);}
  }
+ if(e.elite) s.drawCircle(x,y,10,0xFD20);
  if(e.windup>0) s.drawCircle(x,y,10+int(e.windup*6),0xF9A0);
  if(e.hitFlash>0) {s.setTextColor(0xFE20);s.drawNumber(int(e.lastDamage),x-5,y-15-int(e.hitFlash*10));}
  s.fillRect(x-7,y+8,14,2,0x2106);s.fillRect(x-7,y+8,int(14*std::max(0.f,e.hp)/e.maxHp),2,0xE986);
@@ -126,11 +127,17 @@ void Renderer::draw(const Game& g,float t,bool info) {
   else if(id==-1) drawHero(s,g.hero,g.progress,g.mood,int(g.hero.x),Top+int(g.hero.y),t,g.paused);
   else {const auto &e=g.room.enemies[id];enemyArt(s,e,int(e.x),Top+int(e.y),t);}
  }
+ if(g.progress.companion) {
+  int x=std::clamp(int(g.hero.x)-9,5,314),y=Top+int(g.hero.y)+5+int(std::sin(t*4)*2);
+  uint16_t c=g.progress.companion==1?0x7FEA:g.progress.companion==2?0xF986:0xFE20;
+  s.fillEllipse(x,y+2,5,2,0x1084); s.fillCircle(x,y-1,4,c);
+  s.drawPixel(x-2,y-2,0x2106); s.drawPixel(x+2,y-2,0x2106);
+ }
  s.fillRect(0,0,320,20,p.bg); s.fillRect(4,6,56,8,p.wall);
  s.fillRect(4,6,int(56*std::max(0.f,g.hero.hp)/g.hero.maxHp),8,0xD923);
  s.setTextColor(0xFFFF,p.bg);s.setTextSize(1);s.setCursor(66,6);
  s.printf("F%lu LV%lu  %s %s",(unsigned long)(g.progress.mapX+1),(unsigned long)g.progress.level,
-  roomTypeName(g.room.type),g.paused?"PAUSE":g.moodName());
+  roomTypeName(g.room.type),g.paused?"PAUSE":!g.progress.classId?"CREATE":g.moodName());
  if(g.room.type==RoomType::Boss && g.room.enemies[0].alive) {
   const auto &boss=g.room.enemies[0]; s.fillRect(92,22,136,7,0x2106);
   s.fillRect(94,24,int(132*std::max(0.f,boss.hp)/boss.maxHp),3,0xF986);

@@ -4,7 +4,6 @@
 #include "Input.h"
 #include "SaveManager.h"
 #include "Communication.h"
-#include "MobileWeb.h"
 using namespace dungeon;
 static Game game;
 static Renderer renderer;
@@ -22,7 +21,6 @@ void setup() {
   Serial.println("Display framebuffer allocation failed");
   while(true) delay(1000);
  }
- beginMobileWeb();
 }
 void loop() {
  static uint32_t last=micros(), renderAt=0;
@@ -32,7 +30,6 @@ void loop() {
  accumulator+=dt; elapsed+=dt;
  input.poll(game.paused,info);
  communication.poll(game);
- pollMobileWeb(game,communication);
  while(accumulator>=Tick) {
   game.tick(Tick); accumulator-=Tick;
   if(game.checkpoint) saveProgress(game.progress);

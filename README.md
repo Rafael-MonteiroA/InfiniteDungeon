@@ -1,13 +1,4 @@
 # Infinite Dungeon — Dungeon Realms 0.9
-
-## Mobile Wi-Fi 1.0
-
-A LilyGO hospeda a interface móvel. Após gravar o firmware, pressione BOOT para abrir as informações na tela. No celular, conecte-se à rede InfiniteDungeon indicada, usando a senha exibida. Abra **http://192.168.4.1** no navegador. A rede direta funciona sem computador ou roteador.
-
-Em **Wi-Fi** na interface móvel, é possível informar a rede doméstica. Quando a placa se conectar, a página mostra o endereço local para acesso pelo celular na mesma rede. A rede direta continua disponível.
-
-A interface oferece jornada, mapa, itens, companheiros, relíquias, habilidades, mercado, criação de personagem e modo AFK. Use a opção de adicionar à tela inicial do navegador quando disponível. A interface depende da placa ligada e conectada.
-
 RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
 ## Jogabilidade

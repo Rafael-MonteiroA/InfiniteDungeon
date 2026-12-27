@@ -4,7 +4,6 @@
 #include "HeroSprite.h"
 #include "Skills.h"
 #include "WorldGenerator.h"
-#include "MobileWeb.h"
 #include <algorithm>
 #include <cmath>
 namespace dungeon {
@@ -161,14 +160,11 @@ void Renderer::draw(const Game& g,float t,bool info) {
  }
  s.fillRect(0,166,int(320.f*g.progress.xp/(g.progress.level*40)),3,0xFE20);
  if(info) {
-  s.fillRoundRect(28,29,264,128,5,p.bg);s.drawRoundRect(28,29,264,128,5,0xFE20);
+  s.fillRoundRect(47,38,226,86,5,p.bg);s.drawRoundRect(47,38,226,86,5,0xFE20);
   s.setTextColor(0xFFFF,p.bg);s.setCursor(58,49);s.print(biomeName(g.room.biome));
   s.setCursor(58,66);s.printf("Floor %lu  Chapter %lu",(unsigned long)(g.progress.mapX+1),(unsigned long)(g.progress.mapX/10+1));
   s.setCursor(58,83);s.printf("Gold %lu  Potions %lu",(unsigned long)g.progress.gold,(unsigned long)g.progress.potions);
-  s.setCursor(40,103);s.print(mobileNetworkName());
-  s.setCursor(40,116);s.print("Senha: ");s.print(mobileNetworkPassword());
-  s.setCursor(40,129);s.print("Mobile: 192.168.4.1");
-  s.setCursor(40,144);s.print("BOOT: close info");
+  s.setCursor(58,104);s.print("BOOT: close info");
  }
  s.pushSprite(0,0);
 }

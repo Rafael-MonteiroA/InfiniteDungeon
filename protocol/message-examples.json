@@ -1,0 +1,5 @@
+[
+ {"type":"GET_STATUS","requestId":1},
+ {"type":"SET_BEHAVIOR","requestId":2,"payload":{"profile":1}},
+ {"type":"RESPONSE","requestId":2,"success":true,"data":{}}
+]

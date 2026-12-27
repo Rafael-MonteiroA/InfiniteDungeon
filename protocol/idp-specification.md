@@ -1,0 +1,11 @@
+# IDP 1.0 — protótipo
+USB CDC, 115200, JSON UTF-8 por linha. O dispositivo controla o estado.
+Cada pedido contém type, requestId numérico e payload opcional. A resposta contém type RESPONSE, requestId, success e data ou error. Limite de linha 511 bytes. Linhas maiores são descartadas.
+
+Comandos implementados:
+- GET_STATUS e GET_CHARACTER retornam nível, HP, XP, sala, ouro, vitórias, derrotas, poções, estado, perfil e versões.
+- GET_INVENTORY retorna a contagem de poções.
+- PAUSE_GAME e RESUME_GAME alteram a simulação.
+- SET_BEHAVIOR recebe payload.profile de 0 a 3, na ordem agressivo, defensivo, tesouros, explorador.
+
+Comandos desconhecidos retornam unsupported_command. Os identificadores correlacionam respostas. O protótipo não oferece deduplicação persistente. O PC deve consultar o estado após uma falha antes de repetir comandos.

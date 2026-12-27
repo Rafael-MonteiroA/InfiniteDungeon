@@ -1,0 +1,2 @@
+# Game design
+O herói avança da esquerda para a saída de cada sala. Blocos exigem saltos e inimigos recebem ataques automáticos a curta distância. O herói recolhe o baú ao passar e usa poções quando a vida fica abaixo de 35%. Vitórias concedem XP e ouro. O nível aumenta a vida máxima. A cada oito salas surge o Skeleton King, que causa mais dano na segunda metade da vida. Na derrota o herói retorna ao início da sala com vida cheia e mantém a progressão. O perfil defensivo reduz a velocidade.

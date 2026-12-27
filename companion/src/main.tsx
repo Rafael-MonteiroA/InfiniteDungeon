@@ -4,55 +4,69 @@ import {invoke} from '@tauri-apps/api/core';
 import {Gallery,FieldGuide} from './Gallery';
 import {HeroArt} from './PixelArt';
 import {DungeonMap,DungeonSnapshot} from './DungeonMap';
+import {SkillTree,Skills} from './SkillTree';
 import './style.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,appearance?:number,appearances?:Appearance[],roomType?:string,mapX?:number,mapY?:number,requestedDoor?:number};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
 type Inventory={potions:number,items:Gear[]};
-type Skill={id:number,name:string,description:string,level:number,prerequisite:number,unlocked:boolean};
-type Skills={points:number,skills:Skill[]};
+const pages=[
+ {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
+ {id:'map',label:'Mapa',icon:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15'},
+ {id:'inventory',label:'Inventário',icon:'M4 8h16v13H4z M8 8V5l4-2 4 2v3 M4 13h16'},
+ {id:'journey',label:'Jornada',icon:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4'},
+ {id:'skills',label:'Habilidades',icon:'M12 3v6 M5 15l7-6 7 6 M3 15h4v5H3z M17 15h4v5h-4z M10 2h4v5h-4z'},
+ {id:'looks',label:'Aparências',icon:'M8 3h8l2 5-3 3v10H9V11L6 8z'}
+] as const;
+type Page=typeof pages[number]['id'];
+function Icon({path}:{path:string}){return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;}
 function App(){
+ const [page,setPage]=useState<Page>('home');
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState('');
- const [inventory,setInventory]=useState<Inventory|null>(null);
- const [skills,setSkills]=useState<Skills|null>(null);
+ const [inventory,setInventory]=useState<Inventory|null>(null),[skills,setSkills]=useState<Skills|null>(null);
  const [map,setMap]=useState<DungeonSnapshot|null>(null);
  async function scan(){try{setPorts(await invoke<string[]>('ports'));}catch(e){setError(String(e));}}
  async function send<T=Status>(command:string,payload:object={}){
   const r=await invoke<{success:boolean,data:T,error?:string}>('request',{port,command,payload});
-  if(!r.success) throw Error(r.error||'Comando recusado'); return r.data;
+  if(!r.success)throw Error(r.error||'Comando recusado');return r.data;
  }
- async function connect(){try{const s=await send('GET_STATUS');setStatus(s);setActive(true);setError('');}catch(e){setError(String(e));setActive(false);}}
+ async function connect(){try{const s=await send('GET_STATUS');setStatus(s);setActive(true);setError('');}catch(e){setError(String(e));}}
+ function disconnect(){setActive(false);setStatus(null);setInventory(null);setSkills(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
  useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1;let timer:ReturnType<typeof setTimeout>;
-  async function poll(){try{const s=await send('GET_STATUS');if(!stopped){setStatus(s);setError('');}
+  async function poll(){try{const s=await send('GET_STATUS');if(stopped)return;setStatus(s);setError('');
    if(s.roomType){const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped)setMap(m);}
    if(s.room!==room){const inv=await send<Inventory>('GET_INVENTORY');room=s.room;if(!stopped)setInventory(inv);}
    if(s.level!==level){const tree=await send<Skills>('GET_SKILLS');level=s.level;if(!stopped)setSkills(tree);}
   }catch(e){if(!stopped)setError('Reconectando: '+String(e));}
-   if(!stopped)timer=setTimeout(poll,1200);}
+  if(!stopped)timer=setTimeout(poll,1200);}
   void poll();return()=>{stopped=true;clearTimeout(timer);};
  },[active,port]);
- async function action(cmd:string,p:object={}){try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));setError('');}catch(e){setError(String(e));}}
- return <main><header><div className="eyebrow">LILYGO · COMPANION</div><h1>Infinite Dungeon</h1><p>Console de exploração</p></header>
- <section><h2>Conexão USB</h2><div className="row"><select value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecione a porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
- <button onClick={()=>void scan()}>Atualizar</button><button disabled={!port} onClick={()=>active?(setActive(false),setStatus(null),setInventory(null),setSkills(null),setMap(null)):void connect()}>{active?'Desconectar':'Conectar'}</button></div>
- {error&&<p role="alert">{error}</p>}</section>
- {status&&<><section><div className="eyebrow">HERÓI</div><h2>Nível {status.level} · Sala {status.room}</h2><div className="bar"><i style={{width:(100*status.hp/status.maxHp)+'%'}}/></div><p>HP {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p>
- <div className="stats"><b>{status.gold}<small>Ouro</small></b><b>{status.kills}<small>Vitórias</small></b><b>{status.deaths}<small>Derrotas</small></b><b>{status.potions}<small>Poções</small></b></div></section>
- <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p><div className="row"><button onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
- <select value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
- {map&&<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>}
- {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
- onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>void action('DISCARD_ITEM',{id})}/>}
- {status.appearances&&<section><h2>Aparências</h2><div className="appearance-grid">
- {status.appearances.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/>
- <b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
- </div></section>}
- <FieldGuide level={status.level} room={status.room} kills={status.kills}/>
- {skills&&<section><h2>Habilidades</h2><p>Pontos disponíveis · {skills.points}</p>
- {skills.skills.map(s=><div className="row gear" key={s.id}><span><b>{s.name}</b> · {s.description} · Nível {s.level}</span>
- <button disabled={s.unlocked||!skills.points||status.level<s.level||(s.prerequisite>=0&&!skills.skills[s.prerequisite].unlocked)} onClick={()=>void action('UNLOCK_SKILL',{id:s.id})}>{s.unlocked?'Desbloqueada':'Desbloquear'}</button></div>)}</section>}</>}
- </main>;
+ async function action(cmd:string,p:object={}):Promise<boolean>{try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));setError('');return true;}catch(e){setError(String(e));return false;}}
+ return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">ID</div><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
+ <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
+ <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={active?'online':''}/>{active?'Conectado':'Desconectado'}</div>
+ <select aria-label="Porta USB" value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecionar porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
+ <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
+ </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(active?'live':'')}>{active?'● Online':'● Offline'}</span></header>
+ {error&&<p role="alert">{error}</p>}
+ {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
+ {status&&<>
+ <div hidden={page!=='home'}><section><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Sala {status.room}</h2>
+ <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
+ <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p>
+ <div className="stats">{[[status.gold,'Ouro'],[status.kills,'Vitórias'],[status.deaths,'Derrotas'],[status.potions,'Poções']].map(([n,l])=><div key={l}><b>{n}</b><small>{l}</small></div>)}</div></section>
+ <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p><div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
+ <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section></div>
+ <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
+ <div hidden={page!=='inventory'}>{inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
+ onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}</div>
+ <div hidden={page!=='journey'}><FieldGuide level={status.level} room={status.room} kills={status.kills}/></div>
+ <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
+ <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
+ {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
+ </div></section></div></>}
+ </main></div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

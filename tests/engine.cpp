@@ -24,6 +24,16 @@ int main() {
  assert(!discardGear(gear,item.id)); assert(unequipGear(gear,item.kind)); assert(discardGear(gear,item.id));
  Progress skills; skills.level=4; assert(!unlockSkill(skills,1)); assert(unlockSkill(skills,0)); assert(unlockSkill(skills,1));
  assert(availablePoints(skills)==1); assert(!selectAppearance(skills,1)); skills.level=5; assert(selectAppearance(skills,1));
+ Progress tree; tree.level=30;
+ assert(!unlockSkill(tree,static_cast<unsigned>(Skill::Fortitude)));
+ for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) assert(unlockSkill(tree,i));
+ assert(availablePoints(tree)==5 && !unlockSkill(tree,0) && !unlockSkill(tree,99));
+ Game improved; improved.begin(tree);
+ assert(improved.hero.maxHp==400 && improved.hero.hp==400);
+ improved.progress.potions=0; improved.hero.hp=10; improved.tick(Tick);
+ assert(improved.hero.hp>=30);
+ improved.hero.hp=10; improved.tick(Tick); assert(improved.hero.hp<30);
+ improved.restartRoom(); improved.hero.hp=10; improved.tick(Tick); assert(improved.hero.hp>=30);
  Progress returned; returned.mapX=3; returned.spineFlags=3; Game cleared; cleared.begin(returned);
  assert(cleared.room.chestOpen); for(int i=0;i<cleared.room.enemyCount;i++) assert(!cleared.room.enemies[i].alive);
  for(uint32_t seed=1;seed<=30;seed++) {

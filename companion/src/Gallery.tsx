@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {PixelArt,HeroArt,rarityColor} from './PixelArt';
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
-type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>void};
+type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
 const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
 const art=['weapon','helmet','armor','boots','accessory'];
 const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico'};
@@ -9,6 +9,8 @@ function bonus(g:Gear){return g.power*(g.kind===0||g.kind===3?2:1);}
 function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
 export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){
  const [filter,setFilter]=useState('all');
+ const [pendingDelete,setPendingDelete]=useState<number|null>(null);
+ const [deleting,setDeleting]=useState(false);
  const equipped=items.filter(i=>i.equipped);
  const shown=items.filter(i=>filter==='all'||filter==='equipped'&&i.equipped||i.rarity===filter);
  return <section className="gallery"><div className="eyebrow">ARSENAL</div><h2>Herói e equipamentos</h2>
@@ -27,7 +29,11 @@ export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){
  <strong>+{bonus(item)} {stat(item.kind)}</strong>
  <p className={delta>=0?'gain':'loss'}>{item.equipped?'Equipado':current?(delta>0?'+':'')+delta+' '+stat(item.kind)+' vs. atual':'Slot livre'}</p>
  <div className="row"><button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>
- {!item.equipped&&<button className="subtle" onClick={()=>{if(window.confirm('Descartar este item permanentemente?'))onDiscard(item.id);}}>Descartar</button>}</div>
+ {!item.equipped&&pendingDelete!==item.id&&<button className="subtle" onClick={()=>setPendingDelete(item.id)}>Descartar</button>}</div>
+ {pendingDelete===item.id&&<div className="delete-confirm" role="group" aria-label="Confirmar exclusão">
+ <small>Excluir este item permanentemente?</small><div className="row">
+ <button className="danger" disabled={deleting} onClick={async()=>{setDeleting(true);try{if(await onDiscard(item.id))setPendingDelete(null);}finally{setDeleting(false);}}}>Confirmar</button>
+ <button disabled={deleting} onClick={()=>setPendingDelete(null)}>Cancelar</button></div></div>}
  </article>})}</div>
  {!shown.length&&<p>{items.length?'Nenhum item neste filtro.':'Encontre equipamentos nos baús durante a exploração.'}</p>}
  </section>;

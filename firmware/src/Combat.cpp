@@ -18,12 +18,16 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     float damage=12+(p.level-1)*2+gearBonus(p,GearKind::Weapon)*2+gearBonus(p,GearKind::Accessory);
     h.swings++;
     if(hasSkill(p,Skill::Power) && h.swings%3==0) damage*=1.5f;
+    if(hasSkill(p,Skill::Execution) && e.hp<e.maxHp*0.25f) damage*=1.2f;
+    if(hasSkill(p,Skill::Fury) && h.hp<h.maxHp*0.4f) damage*=1.15f;
+    if(hasSkill(p,Skill::DoubleStrike) && h.swings%5==0) damage*=1.5f;
     uint32_t roll=p.seed^(p.room*2654435761u)^(h.swings*2246822519u);
     roll^=roll>>16; roll*=3266489917u; roll^=roll>>13;
-    if(hasSkill(p,Skill::Critical) && roll%100<20) damage*=2;
-    e.hp-=damage; e.lastDamage=damage; e.hitFlash=0.32f; h.cooldown=0.55f; h.attackFlash=0.20f;
+    if(hasSkill(p,Skill::Critical) && roll%100<(hasSkill(p,Skill::Precision)?30u:20u)) damage*=2;
+    e.hp-=damage; e.lastDamage=damage; e.hitFlash=0.32f; h.cooldown=hasSkill(p,Skill::Skirmisher)?0.48f:0.55f; h.attackFlash=0.20f;
     if(e.hp<=0) {
      e.alive=false; p.kills++; p.gold+=5; p.xp+=15;
+     if(hasSkill(p,Skill::Scavenger)) p.gold+=4;
      if(e.kind==Kind::King) { p.gold+=40; p.xp+=80; }
      while(p.xp>=p.level*40) { p.xp-=p.level*40; p.level++; h.maxHp+=10; h.hp=h.maxHp; }
      continue;
@@ -32,7 +36,8 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
    if(e.windup>0) {
     e.windup-=dt; if(e.windup>0) continue;
     float damage=(e.kind==Kind::King?(e.hp<e.maxHp/2?13:9):5)*1.10f;
-    h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0));
+    if(hasSkill(p,Skill::Ward) && h.hp<h.maxHp*0.35f) damage*=0.85f;
+    h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0)-(hasSkill(p,Skill::Bulwark)?1:0));
     h.hurt=0.22f; e.cooldown=e.kind==Kind::King?0.75f:0.85f; e.windup=0;
    } else if(e.cooldown<=0) e.windup=e.kind==Kind::King?0.55f:0.38f;
   } else {

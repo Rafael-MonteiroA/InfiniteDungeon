@@ -1,24 +1,41 @@
 #include "Skills.h"
 namespace dungeon {
 static const SkillDefinition definitions[]={
- {"Critical Strike","20% chance to deal double damage",2,-1},
- {"Power Attack","Every third attack deals 50% extra damage",4,0},
- {"Iron Skin","Reduce incoming damage by 2",2,-1},
- {"Regeneration","Recover 1 HP every 3 seconds",4,2},
- {"Fleet Foot","Increase walking speed by 3",3,-1},
- {"Dash","Increase walking speed by 6",5,4},
- {"Treasure Sense","Gain 5 extra gold from chests",2,-1},
- {"Lucky Drop","25% chance for an extra potion in chests",4,6}
+ {"Golpe crítico","20% de chance de causar dano dobrado.",2,-1,0},
+ {"Ataque poderoso","Cada terceiro ataque causa 50% de dano extra.",4,0,0},
+ {"Pele de ferro","Reduz o dano recebido em 2.",2,-1,1},
+ {"Regeneração","Recupera 1 de vida a cada 3 segundos.",4,2,1},
+ {"Passos leves","Aumenta a velocidade em 3.",3,-1,2},
+ {"Investida","Aumenta a velocidade em 6.",5,4,2},
+ {"Faro de tesouro","Recebe 5 de ouro extra em baús.",2,-1,3},
+ {"Sorte","25% de chance de uma poção extra em baús.",4,6,3},
+ {"Precisão","Aumenta a chance de crítico para 30%.",5,0,0},
+ {"Execução","Causa 20% de dano extra contra inimigos com pouca vida.",6,1,0},
+ {"Fúria","Causa 15% de dano extra com menos de 40% de vida.",8,8,0},
+ {"Golpe duplo","Cada quinto ataque causa 50% de dano extra.",10,9,0},
+ {"Fortitude","Aumenta a vida máxima em 10.",5,2,1},
+ {"Guarda vital","Reduz o dano recebido em 15% abaixo de 35% de vida.",6,3,1},
+ {"Segundo fôlego","Recupera 20 de vida uma vez por sala abaixo de 20%.",8,12,1},
+ {"Bastião","Reduz o dano recebido em mais 1.",10,14,1},
+ {"Corrida","Aumenta a velocidade em mais 4.",6,4,2},
+ {"Trilha segura","Reduz o dano de armadilhas pela metade.",8,16,2},
+ {"Passo veloz","Aumenta a velocidade em 5 abaixo de 40% de vida.",9,5,2},
+ {"Combatente ágil","Reduz o intervalo entre ataques para 0,48 s.",11,18,2},
+ {"Saqueador","Recebe 4 de ouro extra por inimigo derrotado.",5,6,3},
+ {"Alquimista","Poções recuperam 15 de vida adicional.",6,7,3},
+ {"Prospector","Baús concedem 25% de ouro adicional.",8,20,3},
+ {"Fortuna","Melhora a chance de equipamentos raros e épicos.",10,22,3}
 };
-const SkillDefinition& skillDefinition(unsigned i) { return definitions[i<8?i:0]; }
+static_assert(sizeof(definitions)/sizeof(definitions[0])==static_cast<unsigned>(Skill::Count),"skill count");
+const SkillDefinition& skillDefinition(unsigned i) { return definitions[i<static_cast<unsigned>(Skill::Count)?i:0]; }
 bool hasSkill(const Progress& p,Skill s) { return (p.skillMask & (1u<<static_cast<unsigned>(s)))!=0; }
 unsigned availablePoints(const Progress& p) {
- unsigned used=0; for(unsigned i=0;i<8;i++) if(p.skillMask&(1u<<i)) used++;
+ unsigned used=0; for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) if(p.skillMask&(1u<<i)) used++;
  return p.level>used+1?p.level-used-1:0;
 }
 bool unlockSkill(Progress& p,unsigned i) {
- if(i>=8 || (p.skillMask&(1u<<i)) || !availablePoints(p)) return false;
- auto &d=definitions[i];
+ if(i>=static_cast<unsigned>(Skill::Count) || (p.skillMask&(1u<<i)) || !availablePoints(p)) return false;
+ const auto &d=definitions[i];
  if(p.level<d.level || (d.prerequisite>=0 && !(p.skillMask&(1u<<d.prerequisite)))) return false;
  p.skillMask|=1u<<i; return true;
 }

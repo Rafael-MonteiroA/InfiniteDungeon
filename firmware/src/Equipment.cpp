@@ -1,4 +1,6 @@
 #include "Equipment.h"
+#include "Skills.h"
+#include <algorithm>
 namespace dungeon {
 const char* gearName(uint32_t k) {
  static const char* names[]={"Weapon","Helmet","Armor","Boots","Accessory"};
@@ -12,6 +14,7 @@ bool awardGear(Progress& p,uint32_t salt) {
  for(auto &g:p.gear) if(!g.id) {
   uint32_t v=p.seed^(salt*2654435761u); v^=v>>16; v*=2246822519u; v^=v>>13;
   uint32_t roll=v%100;
+  if(hasSkill(p,Skill::Fortune)) roll=std::min(99u,roll+10);
   uint32_t rarity=roll<55?0:roll<82?1:roll<96?2:3;
   g={p.nextGearId++, (v>>8)%GearSlots, rarity, 1+rarity};
   return true;

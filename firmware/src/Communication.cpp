@@ -28,7 +28,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.4.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.5.0"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
@@ -63,10 +63,10 @@ void Communication::respond(Game& g,const char* line) {
  } else if(!strcmp(type,"GET_SKILLS")) {
   data["points"]=availablePoints(g.progress);
   JsonArray skills=data["skills"].to<JsonArray>();
-  for(unsigned i=0;i<8;i++) {
+  for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) {
    const auto &d=skillDefinition(i); JsonObject row=skills.add<JsonObject>();
    row["id"]=i; row["name"]=d.name; row["description"]=d.description;
-   row["level"]=d.level; row["prerequisite"]=d.prerequisite;
+   row["level"]=d.level; row["prerequisite"]=d.prerequisite; row["branch"]=d.branch;
    row["unlocked"]=hasSkill(g.progress,static_cast<Skill>(i));
   }
  } else if(!strcmp(type,"UNLOCK_SKILL")) {

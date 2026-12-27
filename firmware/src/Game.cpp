@@ -13,7 +13,7 @@ static void doorPosition(uint8_t d,float& x,float& y) {
  y=d==North?center(0):d==South?center(8):center(4);
 }
 void Game::begin(const Progress& p) {
- progress=p; hero=Hero{}; hero.maxHp=100+(progress.level-1)*10; hero.hp=hero.maxHp;
+ progress=p; hero=Hero{}; hero.maxHp=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0); hero.hp=hero.maxHp;
  restartRoom();
 }
 void Game::restartRoom(uint8_t entrance) {
@@ -26,7 +26,7 @@ void Game::restartRoom(uint8_t entrance) {
  hero.x=entrance==West?center(1):entrance==East?center(18):center(10);
  hero.y=entrance==North?center(1):entrance==South?center(7):center(4);
  hero.facing=entrance==West?Facing::Right:entrance==East?Facing::Left:entrance==North?Facing::Down:Facing::Up;
- hero.moving=false; navTime=0; goalX=goalY=-1; requestedDoor=0; hazardTime=0;
+ hero.moving=false; navTime=0; goalX=goalY=-1; requestedDoor=0; hazardTime=0; secondWindUsed=false;
 }
 bool Game::requestDoor(uint8_t d) {
  if((d!=West&&d!=East&&d!=North&&d!=South)||!(room.doors&d)) return false;
@@ -48,15 +48,20 @@ void Game::enterDoor(uint8_t d) {
 }
 void Game::tick(float dt) {
  checkpoint=false; if(paused) return;
+ float expectedMax=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0);
+ if(expectedMax>hero.maxHp) { hero.hp+=expectedMax-hero.maxHp; hero.maxHp=expectedMax; }
  if(hero.hp<=0) {
   mood=Mood::Dead; progress.deaths++; hero.hp=hero.maxHp; restartRoom(); checkpoint=true; return;
  }
  mood=Mood::Explore;
+ if(hasSkill(progress,Skill::SecondWind) && !secondWindUsed && hero.hp<hero.maxHp*0.2f) {
+  hero.hp=std::min(hero.maxHp,hero.hp+20); secondWindUsed=true; mood=Mood::Heal;
+ }
  if(hasSkill(progress,Skill::Regen)) {
   regenTime+=dt; if(regenTime>=3) { regenTime-=3; hero.hp=std::min(hero.maxHp,hero.hp+1); }
  }
  if(hero.hp<hero.maxHp*0.35f && progress.potions) {
-  progress.potions--; hero.hp=std::min(hero.maxHp,hero.hp+35); mood=Mood::Heal;
+  progress.potions--; hero.hp=std::min(hero.maxHp,hero.hp+35+(hasSkill(progress,Skill::Alchemist)?15:0)); mood=Mood::Heal;
  }
  float tx=hero.x,ty=hero.y,best=1000000; bool fighting=false;
  for(int i=0;i<room.enemyCount;i++) {
@@ -71,6 +76,7 @@ void Game::tick(float dt) {
   if(distance(hero.x,hero.y,tx,ty)<10 && awardGear(progress,progress.room+1)) {
    room.chestOpen=true; progress.gold+=room.type==RoomType::Treasure?24:12; progress.potions++;
    if(hasSkill(progress,Skill::Treasure)) progress.gold+=5;
+   if(hasSkill(progress,Skill::Prospector)) { progress.gold+=(room.type==RoomType::Treasure?24:12)/4; }
    if(hasSkill(progress,Skill::Lucky) && ((progress.seed^(progress.room*2654435761u))%4)==0) progress.potions++;
    mood=Mood::Loot;
   }
@@ -105,12 +111,14 @@ void Game::tick(float dt) {
   float speed=Speed*(profile==Profile::Defensive?0.8f:1.f)+gearBonus(progress,GearKind::Boots)*2;
   if(hasSkill(progress,Skill::Fleet)) speed+=3;
   if(hasSkill(progress,Skill::Dash)) speed+=6;
+  if(hasSkill(progress,Skill::Sprint)) speed+=4;
+  if(hasSkill(progress,Skill::Quickstep) && hero.hp<hero.maxHp*0.4f) speed+=5;
   hero.moving=moveToward(room,hero.x,hero.y,wayX,wayY,speed*dt);
  }
  hazardTime=std::max(0.f,hazardTime-dt);
  int hx=tileX(hero.x),hy=tileY(hero.y);
  if(hx>=0&&hx<MapW&&hy>=0&&hy<MapH&&room.tiles[hy*MapW+hx]==Tile::Hazard&&hazardTime<=0) {
-  hero.hp-=3;hero.hurt=0.22f;hazardTime=0.8f;
+  hero.hp-=hasSkill(progress,Skill::Pathfinder)?1.5f:3.f;hero.hurt=0.22f;hazardTime=0.8f;
  }
  stepCombat(hero,room,progress,dt,mood);
 }

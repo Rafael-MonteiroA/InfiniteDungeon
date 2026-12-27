@@ -1,0 +1,258 @@
+[
+  {
+    "id": 0,
+    "name": "Golpe crítico",
+    "description": "20% de chance de causar dano dobrado.",
+    "level": 2,
+    "prerequisite": -1,
+    "branch": 0
+  },
+  {
+    "id": 1,
+    "name": "Ataque poderoso",
+    "description": "Cada terceiro ataque causa 50% de dano extra.",
+    "level": 4,
+    "prerequisite": 0,
+    "branch": 0
+  },
+  {
+    "id": 2,
+    "name": "Pele de ferro",
+    "description": "Reduz o dano recebido em 2.",
+    "level": 2,
+    "prerequisite": -1,
+    "branch": 1
+  },
+  {
+    "id": 3,
+    "name": "Regeneração",
+    "description": "Recupera 1 de vida a cada 3 segundos.",
+    "level": 4,
+    "prerequisite": 2,
+    "branch": 1
+  },
+  {
+    "id": 4,
+    "name": "Passos leves",
+    "description": "Aumenta a velocidade em 3.",
+    "level": 3,
+    "prerequisite": -1,
+    "branch": 2
+  },
+  {
+    "id": 5,
+    "name": "Investida",
+    "description": "Aumenta a velocidade em 6.",
+    "level": 5,
+    "prerequisite": 4,
+    "branch": 2
+  },
+  {
+    "id": 6,
+    "name": "Faro de tesouro",
+    "description": "Recebe 5 de ouro extra em baús.",
+    "level": 2,
+    "prerequisite": -1,
+    "branch": 3
+  },
+  {
+    "id": 7,
+    "name": "Sorte",
+    "description": "25% de chance de uma poção extra em baús.",
+    "level": 4,
+    "prerequisite": 6,
+    "branch": 3
+  },
+  {
+    "id": 8,
+    "name": "Precisão",
+    "description": "Aumenta a chance de crítico para 30%.",
+    "level": 5,
+    "prerequisite": 0,
+    "branch": 0
+  },
+  {
+    "id": 9,
+    "name": "Execução",
+    "description": "Causa 20% de dano extra contra inimigos com pouca vida.",
+    "level": 6,
+    "prerequisite": 1,
+    "branch": 0
+  },
+  {
+    "id": 10,
+    "name": "Fúria",
+    "description": "Causa 15% de dano extra com menos de 40% de vida.",
+    "level": 8,
+    "prerequisite": 8,
+    "branch": 0
+  },
+  {
+    "id": 11,
+    "name": "Golpe duplo",
+    "description": "Cada quinto ataque causa 50% de dano extra.",
+    "level": 10,
+    "prerequisite": 9,
+    "branch": 0
+  },
+  {
+    "id": 12,
+    "name": "Fortitude",
+    "description": "Aumenta a vida máxima em 10.",
+    "level": 5,
+    "prerequisite": 2,
+    "branch": 1
+  },
+  {
+    "id": 13,
+    "name": "Guarda vital",
+    "description": "Reduz o dano recebido em 15% abaixo de 35% de vida.",
+    "level": 6,
+    "prerequisite": 3,
+    "branch": 1
+  },
+  {
+    "id": 14,
+    "name": "Segundo fôlego",
+    "description": "Recupera 20 de vida uma vez por sala abaixo de 20%.",
+    "level": 8,
+    "prerequisite": 12,
+    "branch": 1
+  },
+  {
+    "id": 15,
+    "name": "Bastião",
+    "description": "Reduz o dano recebido em mais 1.",
+    "level": 10,
+    "prerequisite": 14,
+    "branch": 1
+  },
+  {
+    "id": 16,
+    "name": "Corrida",
+    "description": "Aumenta a velocidade em mais 4.",
+    "level": 6,
+    "prerequisite": 4,
+    "branch": 2
+  },
+  {
+    "id": 17,
+    "name": "Trilha segura",
+    "description": "Reduz o dano de armadilhas pela metade.",
+    "level": 8,
+    "prerequisite": 16,
+    "branch": 2
+  },
+  {
+    "id": 18,
+    "name": "Passo veloz",
+    "description": "Aumenta a velocidade em 5 abaixo de 40% de vida.",
+    "level": 9,
+    "prerequisite": 5,
+    "branch": 2
+  },
+  {
+    "id": 19,
+    "name": "Combatente ágil",
+    "description": "Reduz o intervalo entre ataques para 0,48 s.",
+    "level": 11,
+    "prerequisite": 18,
+    "branch": 2
+  },
+  {
+    "id": 20,
+    "name": "Saqueador",
+    "description": "Recebe 4 de ouro extra por inimigo derrotado.",
+    "level": 5,
+    "prerequisite": 6,
+    "branch": 3
+  },
+  {
+    "id": 21,
+    "name": "Alquimista",
+    "description": "Poções recuperam 15 de vida adicional.",
+    "level": 6,
+    "prerequisite": 7,
+    "branch": 3
+  },
+  {
+    "id": 22,
+    "name": "Prospector",
+    "description": "Baús concedem 25% de ouro adicional.",
+    "level": 8,
+    "prerequisite": 20,
+    "branch": 3
+  },
+  {
+    "id": 23,
+    "name": "Fortuna",
+    "description": "Melhora a chance de equipamentos raros e épicos.",
+    "level": 10,
+    "prerequisite": 22,
+    "branch": 3
+  },
+  {
+    "id": 24,
+    "name": "Matador de reis",
+    "description": "Causa 25% de dano extra contra chefes.",
+    "level": 13,
+    "prerequisite": 11,
+    "branch": 0
+  },
+  {
+    "id": 25,
+    "name": "Ritmo de batalha",
+    "description": "Cada quarto ataque causa 25% de dano extra.",
+    "level": 14,
+    "prerequisite": 10,
+    "branch": 0
+  },
+  {
+    "id": 26,
+    "name": "Guarda real",
+    "description": "Reduz em 20% o dano recebido de chefes.",
+    "level": 13,
+    "prerequisite": 15,
+    "branch": 1
+  },
+  {
+    "id": 27,
+    "name": "Vigor ancestral",
+    "description": "A regeneração recupera mais 2 de vida a cada ciclo.",
+    "level": 14,
+    "prerequisite": 13,
+    "branch": 1
+  },
+  {
+    "id": 28,
+    "name": "Marcha de guerra",
+    "description": "Aumenta a velocidade em 5 enquanto houver inimigos.",
+    "level": 13,
+    "prerequisite": 19,
+    "branch": 2
+  },
+  {
+    "id": 29,
+    "name": "Mestre das armadilhas",
+    "description": "Anula o dano das armadilhas.",
+    "level": 14,
+    "prerequisite": 17,
+    "branch": 2
+  },
+  {
+    "id": 30,
+    "name": "Mercador de guerra",
+    "description": "Baús concedem mais 50% do ouro base.",
+    "level": 13,
+    "prerequisite": 23,
+    "branch": 3
+  },
+  {
+    "id": 31,
+    "name": "Ervas antigas",
+    "description": "Poções recuperam mais 20 de vida.",
+    "level": 14,
+    "prerequisite": 21,
+    "branch": 3
+  }
+]

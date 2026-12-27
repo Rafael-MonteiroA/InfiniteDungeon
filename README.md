@@ -18,6 +18,8 @@ O menu lateral separa a visão geral, o mapa, o inventário, a jornada, as habil
 
 As oito habilidades adicionais exigem o firmware 0.6. O Companion também aceita versões anteriores, exibindo as habilidades informadas pela placa. O save mantém os mesmos 32 bits de habilidades da versão 0.5. A compilação do firmware não grava a placa automaticamente.
 
+O catálogo do Companion mostra todas as 32 habilidades mesmo com firmware antigo. Talentos ausentes na placa aparecem sinalizados e só podem ser desbloqueados após a atualização. Ao alterar as definições em `firmware/src/Skills.cpp`, execute `python scripts/generate-skill-catalog.py` para atualizar o catálogo. Use `--check` para verificar a sincronização.
+
 Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companion`, execute `npm install` e `npm run tauri -- dev`. Para compilar um executável use `npm run tauri -- build --no-bundle`. Selecione a porta USB e conecte.
 
 ## Testes

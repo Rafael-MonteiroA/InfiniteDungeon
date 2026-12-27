@@ -1,6 +1,16 @@
 import React from 'react';
 type Pattern=readonly string[];
 const patterns:Record<string,Pattern>={
+ staff:[
+ '......gggg......','....ggwwwwgg....','...ghhwwwwhhg...','...ghwwggwwhg...',
+ '....ggwwwwgg....','......gggg......','......shhs......','......shhs......',
+ '......shhs......','......sggs......','......shhs......','......shhs......',
+ '......shhs......','......shhs......','......gggg......','................'],
+ daggers:[
+ '...hh......hh...','...hsh....hsh...','...hssh..hssh...','....hsshhssh....',
+ '....hssssssh....','.....hssssh.....','.....gssgsg.....','....gggggggg....',
+ '.....gssgsg.....','.....gssgsg.....','......gg.gg.....','................',
+ '................','................','................','................'],
  weapon:[
  '............hh..','...........hsh..','..........hssh..','.........hsssh..',
  '........hsssh...','.......hsssh....','......hsssh.....','.....hsssh......',
@@ -57,12 +67,16 @@ const hero:Pattern=[
  '.srrrshhhhs.....','..srrsshhss.....','..srrsshss......','...sss.hhss.....',
  '....ss.ssss.....','....shhs.shs....','....shhs.shs....','....shhs.shs....',
  '....sggs.sggs...','....ssss.ssss...'];
-export function HeroArt({equippedKinds=[],appearance=0}:{equippedKinds?:number[],appearance?:number}){
+export function HeroArt({equippedKinds=[],appearance=0,classId=1}:{equippedKinds?:number[],appearance?:number,classId?:number}){
  const tint:Record<string,string>={...colors,r:['#873a59','#b88639','#4299bd','#935ac3'][appearance]||'#873a59'};
  return <svg className="hero-art" role="img" aria-label="Herói equipado" viewBox="0 0 24 24" shapeRendering="crispEdges">
  {hero.flatMap((row,y)=>Array.from(row).map((c,x)=>c!=='.'&&tint[c]?<rect key={y+','+x} x={x+2} y={y} width="1" height="1" fill={tint[c]}/>:null))}
+ {classId===3?<g><path fill="#473164" d="M5 5h3V3h3V1h4v2h-2v2h4v2H5z"/><path fill="#b28bea" d="M7 5h8v1H7z M11 3h2v2h-2z"/>
+ <path fill="#98652d" d="M19 7h2v14h-2z"/><path fill="#67d9ff" d="M18 4h4v4h-4z"/><path fill="#e6faff" d="M19 4h2v2h-2z"/></g>:
+ classId===2?<g><path fill="#34314d" d="M6 4h2V2h6v2h2v5h-2V5H8v4H6z"/><path fill="#8c78b5" d="M8 3h5v1H8z M6 6h2v3H6z"/>
+ <path fill="#bfd9ed" d="M3 10h2v6H3z M18 9h2v7h-2z"/><path fill="#d19b49" d="M2 16h4v2H2z M17 16h4v2h-4z"/></g>:<>
  {equippedKinds.includes(0)&&<g fill="#c3deef"><rect x="18" y="4" width="2" height="10"/><rect x="19" y="3" width="1" height="2"/><rect x="16" y="13" width="5" height="1" fill="#d19b49"/><rect x="18" y="14" width="2" height="3" fill="#866039"/></g>}
- {equippedKinds.includes(1)&&<g fill="#889ecb"><rect x="7" y="2" width="8" height="3"/><rect x="6" y="4" width="10" height="2"/><rect x="8" y="2" width="3" height="1" fill="#d4e2ff"/></g>}
+ <g fill="#889ecb"><rect x="7" y="2" width="8" height="3"/><rect x="6" y="4" width="10" height="2"/><rect x="8" y="2" width="3" height="1" fill="#d4e2ff"/></g></>}
  {equippedKinds.includes(2)&&<g fill="#607eb2"><rect x="7" y="10" width="8" height="5"/><rect x="9" y="11" width="4" height="2" fill="#d19b49"/></g>}
  {equippedKinds.includes(3)&&<g fill="#b98b4b"><rect x="6" y="19" width="4" height="3"/><rect x="12" y="19" width="4" height="3"/></g>}
  {equippedKinds.includes(4)&&<rect x="10" y="14" width="2" height="2" fill="#ae72eb"/>}

@@ -2,6 +2,7 @@
 #include "WorldGenerator.h"
 #include "Combat.h"
 #include "Game.h"
+#include "Equipment.h"
 #include <cassert>
 #include <cstdio>
 using namespace dungeon;
@@ -19,6 +20,17 @@ int main() {
  }
  assert(discoveries>130 && discoveries<270);
  p.companionOwned=7; assert(!findCompanion(p));
+ Progress afk; afk.companionOwned=3; afk.companion=2; afk.relics[4]=2;
+ afk.gear[0]={1,0,1,2}; afk.gear[1]={2,0,3,4}; afk.gear[2]={3,1,0,1};
+ afk.equipped[0]=1; afk.pendingBossLoot={4,0,2,3}; afk.nextGearId=5;
+ setAutoGear(afk,true);
+ assert(afk.autoGear && afk.equipped[0]==2 && afk.equipped[1]==3 && !afk.pendingBossLoot.id);
+ assert(afk.autoDiscarded==2 && afk.companion==2 && afk.companionOwned==3 && afk.relics[4]==2);
+ assert(setAutoDiscard(afk,255,true,false)); assert(awardGear(afk,42));
+ assert(awardBossLoot(afk,10) && !afk.pendingBossLoot.id);
+ setAutoGear(afk,false); assert(!afk.autoGear);
+ Progress empty; setAutoGear(empty,true); assert(awardGear(empty,1));
+ bool equipped=false; for(auto id:empty.equipped) if(id) equipped=true; assert(equipped);
  Game rescue; Progress fresh; rescue.begin(fresh);
  rescue.room.foundCompanion=2;
  rescue.hero.x=rescue.room.companionX; rescue.hero.y=rescue.room.companionY;

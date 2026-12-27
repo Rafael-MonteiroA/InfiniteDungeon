@@ -27,6 +27,8 @@ static void rotate(Facing f,int u,int v,int& x,int& y) {
 void drawHero(TFT_eSprite& s,const Hero& h,const Progress& p,Mood,int x,int y,float t,bool paused) {
  static const uint16_t capes[]={0xA946,0xD4A4,0x4D7F,0xA31F};
  uint16_t cape=capes[p.appearance<4?p.appearance:0], armor=gearColor(p,2,0x3D9F), helm=gearColor(p,1,0x9E9F);
+ if(p.classId==2) {cape=0x584D;armor=0x4149;helm=0x6256;}
+ if(p.classId==3) {cape=0x695F;armor=0x514E;helm=0x8B1F;}
  s.fillEllipse(x,y+3,7,4,0x1084);
  int stride=(!paused&&h.moving)?int(t*10)%2:0;
  for(int row=0;row<16;row++) for(int col=0;col<12;col++) {
@@ -40,7 +42,33 @@ void drawHero(TFT_eSprite& s,const Hero& h,const Progress& p,Mood,int x,int y,fl
   if(row>=14 && stride) v+=(col<6?-1:1);
   rotate(h.facing,u,v,rx,ry); s.drawPixel(x+rx,y+ry,color);
  }
+ if(p.classId==2 || p.classId==3) {
+  // Hood or pointed hat, rotated with the actor.
+  const char* hood[]={"..dddddd..",".dhhhhhd..","dhhdddhhd.","dhddddhhd."};
+  const char* hat[]={".....dd...","....dhd...","...dhhd...","..dhhhhd..",".dhgggghd.","dddddddddd"};
+  int rows=p.classId==2?4:6;
+  for(int row=0;row<rows;row++) for(int col=0;col<10;col++) {
+   char c=p.classId==2?hood[row][col]:hat[row][col]; if(c=='.') continue;
+   int rx,ry;rotate(h.facing,col-5,row-(p.classId==2?8:12),rx,ry);
+   s.drawPixel(x+rx,y+ry,c=='d'?0x2106:c=='g'?0xFE20:helm);
+  }
+ }
  int ax,ay,bx,by;
+ if(p.classId==2 || p.classId==3) {
+  auto line=[&](int u,int v,int a,int b,uint16_t color) {
+   int x1,y1,x2,y2;rotate(h.facing,u,v,x1,y1);rotate(h.facing,a,b,x2,y2);
+   s.drawLine(x+x1,y+y1,x+x2,y+y2,color);
+  };
+  if(p.classId==3) {
+   line(7,1,10,12,0xA2C5); line(8,1,11,12,0xD5A7);
+   int rx,ry;rotate(h.facing,11,13,rx,ry);s.fillCircle(x+rx,y+ry,3,0x67FF);
+  } else {
+   line(6,2,10,9,0xC7DF);line(7,2,11,9,0xFFFF);line(5,4,9,2,0xFE20);
+   line(-6,2,-10,9,0xC7DF);line(-7,2,-11,9,0xFFFF);line(-5,4,-9,2,0xFE20);
+  }
+  if(h.hurt>0) s.drawCircle(x,y,9,0xF800);
+  return;
+ }
  if(h.attackFlash>0) {
   rotate(h.facing,3,3,ax,ay);rotate(h.facing,4,15,bx,by);
   s.drawLine(x+ax,y+ay,x+bx,y+by,0xFFFF);

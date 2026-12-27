@@ -51,7 +51,7 @@ void Communication::respond(Game& g,const char* line) {
  }
  else if(!strcmp(type,"CREATE_CHARACTER")) {
   if(!createCharacter(g.progress,req["payload"]["classId"]|0u)) {ok=false;out["error"]="class_locked";}
-  else {g.begin(g.progress); if(!saveProgress(g.progress)) {ok=false;out["error"]="save_failed";}}
+  else {setAutoGear(g.progress,req["payload"]["autoGear"]|false); g.begin(g.progress); if(!saveProgress(g.progress)) {ok=false;out["error"]="save_failed";}}
  }
  else if(!strcmp(type,"NEW_CHARACTER")) {
   unsigned id=req["payload"]["classId"]|0u;
@@ -60,6 +60,7 @@ void Communication::respond(Game& g,const char* line) {
   else {
    Progress fresh; fresh.classId=0; fresh.seed=esp_random(); if(!fresh.seed) fresh.seed=12345;
    createCharacter(fresh,id);
+   setAutoGear(fresh,req["payload"]["autoGear"]|false);
    if(!clearProgress() || !saveProgress(fresh)) {ok=false;out["error"]="save_failed";}
    else {g=Game{};g.begin(fresh);}
   }
@@ -67,6 +68,11 @@ void Communication::respond(Game& g,const char* line) {
  else if(!strcmp(type,"SET_COMPANION")) {
   if(!selectCompanion(g.progress,req["payload"]["id"]|99u)) {ok=false;out["error"]="invalid_companion";}
   else saveProgress(g.progress);
+ }
+ else if(!strcmp(type,"SET_AUTO_GEAR")) {
+  bool enabled=req["payload"]["enabled"]|false;
+  if(enabled && !(req["payload"]["confirmed"]|false)) {ok=false;out["error"]="confirmation_required";}
+  else {setAutoGear(g.progress,enabled); if(!saveProgress(g.progress)) {ok=false;out["error"]="save_failed";}}
  }
  else if(!strcmp(type,"EQUIP_RELIC")) {
   if(!equipRelic(g.progress,req["payload"]["index"]|0u,req["payload"]["slot"]|99u)) {ok=false;out["error"]="invalid_relic";}
@@ -77,8 +83,9 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.2"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.3"; data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
+  data["autoGear"]=bool(g.progress.autoGear);
   data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;
   data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
@@ -146,6 +153,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;
+  data["autoGear"]=bool(g.progress.autoGear);
   data["relicSlots"].to<JsonArray>();
   for(auto slot:g.progress.relicSlots) data["relicSlots"].add(slot);
   JsonArray relics=data["relics"].to<JsonArray>();
@@ -157,7 +165,7 @@ void Communication::respond(Game& g,const char* line) {
   data["autoDiscarded"]=g.progress.autoDiscarded;
   if(g.progress.pendingBossLoot.id) {
    const auto &item=g.progress.pendingBossLoot; JsonObject row=data["pendingBossLoot"].to<JsonObject>();
-   row["id"]=item.id; row["kind"]=item.kind; row["name"]=gearName(item.kind);
+   row["id"]=item.id; row["kind"]=item.kind; row["name"]=classGearName(g.progress.classId,item.kind);
    row["rarity"]=rarityName(item.rarity); row["power"]=item.power; row["equipped"]=false;
    unsigned count=1; for(const auto &queued:g.progress.queuedBossLoot) if(queued.id) count++;
    data["pendingBossCount"]=count;
@@ -165,7 +173,7 @@ void Communication::respond(Game& g,const char* line) {
   JsonArray items=data["items"].to<JsonArray>();
   for(const auto &item:g.progress.gear) if(item.id) {
    JsonObject row=items.add<JsonObject>(); row["id"]=item.id; row["kind"]=item.kind;
-   row["name"]=gearName(item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
+   row["name"]=classGearName(g.progress.classId,item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
    if(item.kind==0 && item.rarity>=4) row["effect"]=(item.id%2)?"leech":"frost";
    row["equipped"]=item.kind<GearSlots && g.progress.equipped[item.kind]==item.id;
   }
@@ -174,6 +182,8 @@ void Communication::respond(Game& g,const char* line) {
   bool boss=req["payload"]["includeBoss"]|false, purge=req["payload"]["purgeExisting"]|false;
   if(!setAutoDiscard(g.progress,mask,boss,purge)) {ok=false;out["error"]="invalid_rarity_filter";}
   else saveProgress(g.progress);
+ } else if(g.progress.autoGear && (!strcmp(type,"EQUIP_ITEM") || !strcmp(type,"UNEQUIP_ITEM"))) {
+  ok=false;out["error"]="automatic_equipment_enabled";
  } else if(!strcmp(type,"EQUIP_ITEM") || !strcmp(type,"UNEQUIP_ITEM") || !strcmp(type,"DISCARD_ITEM")) {
   bool changed=!strcmp(type,"EQUIP_ITEM") ? equipGear(g.progress,req["payload"]["id"]|0u)
    :!strcmp(type,"DISCARD_ITEM") ? discardGear(g.progress,req["payload"]["id"]|0u)

@@ -12,6 +12,7 @@ struct Old6 { Old5 base; uint32_t bestFloor,bossKills; Gear pendingBossLoot; };
 struct Old7 { Old6 base; Gear queuedBossLoot[7]; };
 struct Old8 { Old7 base; uint32_t autoDiscardMask,autoDiscardBoss,autoDiscarded; };
 struct Old9 { Old8 base; uint32_t classId,companion,essence,relics[24],relicSlots[3]; };
+struct Old10 { Old9 base; uint32_t companionOwned,rescueValid,rescueX; int32_t rescueY; uint32_t rescueDeaths; };
 template<class T> struct Record { uint32_t version,sequence; T progress; uint32_t checksum; };
 template<class T> static void put(uint32_t version,const T& p) {
  Preferences::store.clear(); Record<T> r{};r.version=version;r.sequence=1;r.progress=p;
@@ -37,6 +38,8 @@ int main() {
  Old9 nine{eight,2,3,7,{}, {0,0,0}}; nine.relics[15]=2;
  put(9,nine); assert(loadProgress(p));
  assert(p.classId==2 && p.companion==3 && p.companionOwned==4 && p.essence==7 && p.relics[15]==2);
+ Old10 ten{nine,7,1,45,-1,3};put(10,ten);assert(loadProgress(p));
+ assert(p.companionOwned==7 && p.rescueX==45 && p.rescueY==-1 && !p.autoGear);
  p.mapX=160;p.mapY=-1;p.branchMask=4;p.spineFlags=3;p.skillMask=0x80000005u;assert(saveProgress(p));Progress q;assert(loadProgress(q));
  assert(q.mapX==160 && q.mapY==-1 && q.branchMask==4 && q.spineFlags==3 && q.gear[0].id==7 && q.appearance==2 && q.skillMask==0x80000005u);
  q.bestFloor=200; q.bossKills=12; q.pendingBossLoot={42,1,7,8}; assert(saveProgress(q)); Progress latest;
@@ -44,5 +47,5 @@ int main() {
  assert(loadProgress(latest) && latest.bestFloor==200 && latest.bossKills==12 && latest.pendingBossLoot.rarity==7);
  assert(latest.autoDiscardMask==129 && latest.autoDiscardBoss==1 && latest.autoDiscarded==37);
  assert(clearProgress() && !loadProgress(latest));
- std::puts("Save migration v1-v9, v10 roundtrip and reset passed.");
+ std::puts("Save migration v1-v10, v11 roundtrip and reset passed.");
 }

@@ -1,4 +1,5 @@
 #include <TFT_eSPI.h>
+#include <Arduino.h>
 #include "Renderer.h"
 #include "HeroSprite.h"
 #include "Skills.h"
@@ -148,6 +149,11 @@ void Renderer::draw(const Game& g,float t,bool info) {
  s.setTextColor(0xFFFF,p.bg);s.setTextSize(1);s.setCursor(66,6);
  s.printf("F%lu LV%lu  %s %s",(unsigned long)(g.progress.mapX+1),(unsigned long)g.progress.level,
   roomTypeName(g.room.type),g.paused?"PAUSE":!g.progress.classId?"CREATE":g.moodName());
+ // ESP32-S3 internal die temperature in Celsius, sampled once per second.
+ static float lastTempAt=-2; static float chipTemp=0;
+ if(t-lastTempAt>=1) {chipTemp=temperatureRead();lastTempAt=t;}
+ s.fillRect(274,0,46,19,p.bg);s.setTextColor(0xFE20,p.bg);s.setCursor(277,6);
+ s.printf("T:%dC",int(chipTemp+0.5f));
  if(g.room.type==RoomType::Boss && g.room.enemies[0].alive) {
   const auto &boss=g.room.enemies[0]; s.fillRect(92,22,136,7,0x2106);
   s.fillRect(94,24,int(132*std::max(0.f,boss.hp)/boss.maxHp),3,0xF986);

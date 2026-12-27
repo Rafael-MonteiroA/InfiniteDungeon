@@ -4,7 +4,7 @@ type Item={id:number,kind:number,name:string,rarity:string,power:number,equipped
 export type MarketData={potionPrice:number,gearPrice:number,maxPotions:number,maxPower:number,gearSpace:boolean,upgrades:{id:number,price:number}[]};
 const art=['weapon','helmet','armor','boots','accessory'];
 const names=['Arma','Elmo','Armadura','Botas','Acessório'];
-export function Market({data,supported,gold,potions,items,onAction}:{data:MarketData|null,supported:boolean,gold:number,potions:number,items:Item[],onAction:(cmd:string,p?:object)=>Promise<boolean>}){
+export function Market({data,supported,gold,potions,items,classId=1,onAction}:{data:MarketData|null,supported:boolean,gold:number,potions:number,items:Item[],classId?:number,onAction:(cmd:string,p?:object)=>Promise<boolean>}){
  const [busy,setBusy]=useState(false);
  async function trade(cmd:string,p:object={}){if(busy)return;setBusy(true);try{await onAction(cmd,p);}finally{setBusy(false);}}
  if(!supported)return <section><h2>Mercado e forja</h2><p>Atualize o firmware da LilyGO para 0.7 para usar o mercado e a forja.</p></section>;
@@ -23,7 +23,7 @@ export function Market({data,supported,gold,potions,items,onAction}:{data:Market
  <div className="skill-grid">{items.map(item=>{
  const price=data.upgrades.find(u=>u.id===item.id)?.price||0;
  return <article className="skill-card" key={item.id}>
- <div className="row"><PixelArt kind={art[item.kind]} rarity={item.rarity} size={40}/><b>{names[item.kind]} +{item.power}</b></div>
+ <div className="row"><PixelArt kind={item.kind===0?(classId===2?'daggers':classId===3?'staff':'weapon'):art[item.kind]} rarity={item.rarity} size={40}/><b>{item.kind===0?(classId===2?'Adagas':classId===3?'Cajado':names[0]):names[item.kind]} +{item.power}</b></div>
  <small>{item.equipped?'Equipado':'No inventário'}</small>
  <button disabled={busy||!price||gold<price} onClick={()=>void trade('UPGRADE_GEAR',{id:item.id})}>{price?'Melhorar · '+price+' ouro':'Poder máximo'}</button></article>;
  })}</div>{!items.length&&<p>Encontre ou compre uma peça para melhorar.</p>}</div>

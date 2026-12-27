@@ -1,4 +1,5 @@
 #include "AdventureSystems.h"
+#include "Equipment.h"
 #include <algorithm>
 namespace dungeon {
 bool createCharacter(Progress& p,uint32_t id) {
@@ -27,7 +28,7 @@ bool rescueCompanion(Progress& p,uint32_t id) {
  return true;
 }
 bool isBoss(Kind k) {return k==Kind::King || k==Kind::Sovereign;}
-float attackRange(const Progress& p) {return p.classId==3?34.f:19.f;}
+float attackRange(const Progress& p) {return p.classId==3?(gearBonus(p,GearKind::Weapon)?37.f:34.f):19.f;}
 uint32_t legendaryEffect(const Progress& p) {
  uint32_t id=p.equipped[0];
  for(const auto &g:p.gear) if(g.id && g.id==id && g.rarity>=4) return (g.id%2)?1:2;

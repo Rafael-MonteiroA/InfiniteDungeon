@@ -19,13 +19,16 @@ const rarity:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro
 export function CreateCharacter({onAction,existing=false,supported=true,current=1}:{onAction:Action,existing?:boolean,supported?:boolean,current?:number}){
  const [choice,setChoice]=useState(current||1),[busy,setBusy]=useState(false);
  const [confirm,setConfirm]=useState(false),[text,setText]=useState('');
+ const [autoGear,setAutoGear]=useState(true);
  return <section className="creation-panel"><div className="eyebrow">NOVA JORNADA</div><h2>Criação de personagem</h2>
  <p>Escolha sua classe. Ela permanece fixa durante toda a jornada.</p>
  {!supported&&<p role="status">Conecte a LilyGO com o firmware 0.9.1 ou superior para iniciar uma jornada.</p>}
  {existing&&<p>Seu personagem atual é {classes[current-1]?.name||'Guerreiro'}. Iniciar uma nova jornada apaga o progresso atual.</p>}
  <div className="skill-grid">{classes.map((c,i)=><article className={'skill-card '+(choice===i+1?'selected-class':'')} key={c.name}>
- <HeroArt appearance={i} equippedKinds={[0,1,2,3]}/><h3>{c.name}</h3><p>{c.desc}</p>
+ <HeroArt appearance={i} classId={i+1} equippedKinds={[0,1,2,3]}/><h3>{c.name}</h3><p>{c.desc}</p>
  <button onClick={()=>setChoice(i+1)}>{choice===i+1?'Selecionada':'Selecionar'}</button></article>)}</div>
+ <label className="check-line"><input type="checkbox" checked={autoGear} onChange={e=>setAutoGear(e.target.checked)}/> Iniciar com modo 100% AFK de equipamentos</label>
+ {autoGear&&<p>O modo AFK equipa melhorias e apaga permanentemente peças inferiores.</p>}
  {!confirm?<button className="primary" disabled={busy||!supported} onClick={()=>existing?setConfirm(true):void start(false)}>{existing?'Nova jornada':'Iniciar jornada'}</button>:<div className="delete-confirm">
  <p>Esta ação apaga permanentemente o personagem atual. Digite APAGAR para confirmar.</p>
  <input aria-label="Confirmação da nova jornada" value={text} onChange={e=>setText(e.target.value)}/>
@@ -34,7 +37,7 @@ export function CreateCharacter({onAction,existing=false,supported=true,current=
  </section>;
  async function start(reset:boolean){
   setBusy(true);
-  try{if(await onAction(reset?'NEW_CHARACTER':'CREATE_CHARACTER',{classId:choice,confirmation:text})){setConfirm(false);setText('');}}
+  try{if(await onAction(reset?'NEW_CHARACTER':'CREATE_CHARACTER',{classId:choice,confirmation:text,autoGear})){setConfirm(false);setText('');}}
   finally{setBusy(false);}
  }
 }

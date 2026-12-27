@@ -28,6 +28,8 @@ struct ProgressV8 { ProgressV7 base; uint32_t autoDiscardMask,autoDiscardBoss,au
 struct RecordV8 { uint32_t version,sequence; ProgressV8 progress; uint32_t checksum; };
 struct ProgressV9 { ProgressV8 base; uint32_t classId,companion,essence,relics[24],relicSlots[3]; };
 struct RecordV9 { uint32_t version,sequence; ProgressV9 progress; uint32_t checksum; };
+struct ProgressV10 { ProgressV9 base; uint32_t companionOwned,rescueValid,rescueX; int32_t rescueY; uint32_t rescueDeaths; };
+struct RecordV10 { uint32_t version,sequence; ProgressV10 progress; uint32_t checksum; };
 struct Record { uint32_t version,sequence; Progress progress; uint32_t checksum; };
 static uint32_t hash(const void* data,size_t size) {
  const auto* p=static_cast<const uint8_t*>(data); uint32_t h=2166136261u;
@@ -51,24 +53,32 @@ static void copyV5(Progress& p,const ProgressV5& a) {
 template<class T> static bool readOld(Preferences& n,const char* key,T& r,uint32_t version) {
  return n.getBytes(key,&r,sizeof(r))==sizeof(r) && r.version==version && r.checksum==hash(&r,sizeof(r));
 }
+static void copyV9(Progress& p,const ProgressV9& a) {
+ const auto &b=a.base;
+ copyV5(p,b.base.base.base);
+ p.bestFloor=b.base.base.bestFloor; p.bossKills=b.base.base.bossKills;
+ p.pendingBossLoot=b.base.base.pendingBossLoot;
+ for(int i=0;i<7;i++) p.queuedBossLoot[i]=b.base.queuedBossLoot[i];
+ p.autoDiscardMask=b.autoDiscardMask; p.autoDiscardBoss=b.autoDiscardBoss; p.autoDiscarded=b.autoDiscarded;
+ p.classId=a.classId; p.companion=a.companion; p.essence=a.essence;
+ for(int i=0;i<24;i++) p.relics[i]=a.relics[i];
+ for(int i=0;i<3;i++) p.relicSlots[i]=a.relicSlots[i];
+}
 static bool read(Preferences& n,const char* key,Record& r) {
- size_t len=n.getBytesLength(key); r={}; r.version=10; bool old=true;
+ size_t len=n.getBytesLength(key); r={}; r.version=11; bool old=true;
  if(len==sizeof(Record)) {
-  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=10 || r.checksum!=hash(&r,sizeof(r))) return false;
+  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=11 || r.checksum!=hash(&r,sizeof(r))) return false;
   old=false;
+ } else if(len==sizeof(RecordV10)) {
+  RecordV10 q{}; if(!readOld(n,key,q,10)) return false;
+  copyV9(r.progress,q.progress.base); r.sequence=q.sequence;
+  r.progress.companionOwned=q.progress.companionOwned; r.progress.rescueValid=q.progress.rescueValid;
+  r.progress.rescueX=q.progress.rescueX; r.progress.rescueY=q.progress.rescueY;
+  r.progress.rescueDeaths=q.progress.rescueDeaths; old=false;
  } else if(len==sizeof(RecordV9)) {
   RecordV9 q{}; if(!readOld(n,key,q,9)) return false;
-  const auto &a=q.progress; const auto &b=a.base;
-  copyV5(r.progress,b.base.base.base); r.sequence=q.sequence;
-  r.progress.bestFloor=b.base.base.bestFloor; r.progress.bossKills=b.base.base.bossKills;
-  r.progress.pendingBossLoot=b.base.base.pendingBossLoot;
-  for(int i=0;i<7;i++) r.progress.queuedBossLoot[i]=b.base.queuedBossLoot[i];
-  r.progress.autoDiscardMask=b.autoDiscardMask; r.progress.autoDiscardBoss=b.autoDiscardBoss;
-  r.progress.autoDiscarded=b.autoDiscarded;
-  r.progress.classId=a.classId; r.progress.companion=a.companion; r.progress.essence=a.essence;
-  for(int i=0;i<24;i++) r.progress.relics[i]=a.relics[i];
-  for(int i=0;i<3;i++) r.progress.relicSlots[i]=a.relicSlots[i];
-  if(a.companion>=1 && a.companion<=3) r.progress.companionOwned=1u<<(a.companion-1);
+  copyV9(r.progress,q.progress); r.sequence=q.sequence;
+  if(q.progress.companion>=1 && q.progress.companion<=3) r.progress.companionOwned=1u<<(q.progress.companion-1);
   old=false;
  } else if(len==sizeof(RecordV8)) {
   RecordV8 q{}; if(!readOld(n,key,q,8)) return false;
@@ -123,7 +133,7 @@ bool saveProgress(const Progress& p) {
  Preferences n; if(!n.begin("dungeon",false)) return false;
  Record a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b);
  uint32_t seq=va?a.sequence:0; if(vb&&b.sequence>seq) seq=b.sequence;
- Record r{}; r.version=10; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
+ Record r{}; r.version=11; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
  size_t written=n.putBytes((r.sequence%2)?"a":"b",&r,sizeof(r)); n.end(); return written==sizeof(r);
 }
 bool clearProgress() {

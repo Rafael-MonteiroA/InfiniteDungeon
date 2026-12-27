@@ -36,6 +36,7 @@ struct Progress {
  uint32_t relics[24]{}, relicSlots[3]{};
  uint32_t companionOwned=0, rescueValid=0, rescueX=0;
  int32_t rescueY=0; uint32_t rescueDeaths=0;
+ uint32_t autoGear=0;
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

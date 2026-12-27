@@ -14,6 +14,12 @@ Ao cair, o herói retorna à fase 1 com nível, XP, ouro, habilidades, equipamen
 O botão **Apagar personagem** na seção Jornada inicia uma nova jornada após digitar APAGAR. Essa ação remove o progresso anterior. O formato de save 7 migra os formatos 1 a 6.
 
 ## Classes e sistemas da versão 0.9
+Na versão 0.9.3, cada classe usa equipamentos próprios. Guerreiros usam espadas e couraças, assassinos usam adagas e armaduras furtivas, e magos usam cajados e túnicas. O cajado amplia o alcance do mago. Os equipamentos antigos assumem o tipo da classe atual.
+
+Em Inventário, o **Modo 100% AFK** equipa a melhor peça de cada espaço, comparando poder e depois raridade. Peças inferiores e peças substituídas são excluídas permanentemente. O modo pode ser escolhido na criação do personagem ou ativado depois com confirmação. Tem prioridade sobre o filtro de raridade e também avalia recompensas de chefes e compras. Relíquias e companheiros ficam intactos.
+
+O canto superior direito da tela da LilyGO mostra a temperatura interna do chip em graus Celsius. A leitura pode diferir da temperatura ambiente.
+
 Em uma jornada nova, o Companion abre a criação de personagem. Escolha guerreiro, assassino ou mago antes de iniciar a exploração. A classe fica fixa até apagar o personagem. Saves antigos são migrados como guerreiro, preservando o progresso.
 
 O guerreiro tem resistência e fúria com pouca vida. O assassino ataca mais rápido e ganha dano a cada terceiro golpe. O mago ataca à distância e lança uma flecha glacial a cada quarto golpe.

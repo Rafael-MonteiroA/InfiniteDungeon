@@ -1,35 +1,37 @@
 import React,{useState} from 'react';
 import {PixelArt,HeroArt,rarityColor} from './PixelArt';
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean,effect?:string};
-type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
+type Props={items:Gear[],appearance:number,classId:number,autoGear:boolean,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
 const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
 const art=['weapon','helmet','armor','boots','accessory'];
 const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
 function bonus(g:Gear){return g.power*(g.kind===0||g.kind===3?2:1);}
 function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
-export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){
+export function Gallery({items,appearance,classId,autoGear,onEquip,onRemove,onDiscard}:Props){
  const [filter,setFilter]=useState('all');
  const [pendingDelete,setPendingDelete]=useState<number|null>(null);
  const [deleting,setDeleting]=useState(false);
  const equipped=items.filter(i=>i.equipped);
  const shown=items.filter(i=>filter==='all'||filter==='equipped'&&i.equipped||i.rarity===filter);
+ const weapon=classId===2?'Adagas':classId===3?'Cajado':'Espada';
+ const artFor=(k:number)=>k===0?(classId===2?'daggers':classId===3?'staff':'weapon'):art[k];
  return <section className="gallery"><div className="eyebrow">ARSENAL</div><h2>Herói e equipamentos</h2>
- <div className="loadout"><div className="portrait"><HeroArt appearance={appearance} equippedKinds={equipped.map(i=>i.kind)}/><small>HERÓI</small></div>
+ <div className="loadout"><div className="portrait"><HeroArt appearance={appearance} classId={classId} equippedKinds={equipped.map(i=>i.kind)}/><small>HERÓI</small></div>
  <div className="slots">{kinds.map((name,k)=>{const item=equipped.find(i=>i.kind===k);return <div className="slot" key={k}>
- <PixelArt kind={art[k]} rarity={item?.rarity} size={38}/><span><b>{name}</b><small>{item?'+​'+bonus(item)+' '+stat(k):'Vazio'}</small></span>
- {item&&<button onClick={()=>onRemove(k)}>Remover</button>}</div>})}</div></div>
+ <PixelArt kind={artFor(k)} rarity={item?.rarity} size={38}/><span><b>{k===0?weapon:name}</b><small>{item?'+​'+bonus(item)+' '+stat(k):'Vazio'}</small></span>
+ {item&&!autoGear&&<button onClick={()=>onRemove(k)}>Remover</button>}</div>})}</div></div>
  <div className="gallery-head"><div><h3>Inventário</h3><small>{items.length} / 12 espaços</small></div>
  <select aria-label="Filtrar inventário" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos os itens</option><option value="equipped">Equipados</option>
  {Object.entries(rarityNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
  <div className="item-grid">{shown.map(item=>{const current=equipped.find(i=>i.kind===item.kind);
  const delta=bonus(item)-(current?bonus(current):0);
  return <article className="item-card" key={item.id} style={{'--rarity':rarityColor(item.rarity)} as React.CSSProperties}>
- <div className="item-image"><PixelArt kind={art[item.kind]} rarity={item.rarity} size={80}/></div>
- <small>{rarityNames[item.rarity]||item.rarity}</small><h3>{kinds[item.kind]}</h3>
+ <div className="item-image"><PixelArt kind={artFor(item.kind)} rarity={item.rarity} size={80}/></div>
+ <small>{rarityNames[item.rarity]||item.rarity}</small><h3>{item.kind===0?weapon:item.name||kinds[item.kind]}</h3>
  <strong>+{bonus(item)} {stat(item.kind)}</strong>
  {item.effect&&<small>{item.effect==='leech'?'Roubo de vida · 8% do dano':'Gelo · desacelera inimigos'}</small>}
  <p className={delta>=0?'gain':'loss'}>{item.equipped?'Equipado':current?(delta>0?'+':'')+delta+' '+stat(item.kind)+' vs. atual':'Slot livre'}</p>
- <div className="row"><button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>
+ <div className="row">{!autoGear&&<button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>}
  {!item.equipped&&pendingDelete!==item.id&&<button className="subtle" onClick={()=>setPendingDelete(item.id)}>Descartar</button>}</div>
  {pendingDelete===item.id&&<div className="delete-confirm" role="group" aria-label="Confirmar exclusão">
  <small>Excluir este item permanentemente?</small><div className="row">

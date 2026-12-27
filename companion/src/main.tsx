@@ -7,13 +7,14 @@ import {DungeonMap,DungeonSnapshot} from './DungeonMap';
 import {SkillTree,Skills} from './SkillTree';
 import {Market,MarketData} from './Market';
 import {AutoDiscard} from './AutoDiscard';
+import {AutoGear} from './AutoGear';
 import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems';
 import './style.css';
 import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
 type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
-type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
+type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,autoGear?:boolean,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
 const pages=[
  {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
  {id:'character',label:'Personagem',icon:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3z'},
@@ -102,7 +103,7 @@ function App(){
  {!status&&page==='companions'&&<CompanionSelect id={0} supported={false} onAction={action}/>}
  {!status&&page==='relics'&&<Relics supported={false} onAction={action}/>}
  {status&&!status.characterRequired&&<>
- <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>
+ <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} classId={status.classId||1} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>
  <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
  <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p></div></div>
  <div className="stats">{[[status.gold,'Ouro'],[status.kills,'Vitórias'],[status.deaths,'Derrotas'],[status.potions,'Poções']].map(([n,l])=><div key={l}><b>{n}</b><small>{l}</small></div>)}</div>
@@ -116,8 +117,9 @@ function App(){
  </div>
  <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} owned={status.companionOwned||0} found={status.foundCompanion||0} supported={adventureSupported&&status.companionOwned!==undefined} onAction={action}/></div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
- <div hidden={page!=='inventory'}>{inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
- {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
+ <div hidden={page!=='inventory'}>{inventory&&<AutoGear enabled={inventory.autoGear} onChange={enabled=>action('SET_AUTO_GEAR',{enabled,confirmed:true})}/>}
+ {inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
+ {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} classId={status.classId||1} autoGear={!!inventory.autoGear} onEquip={id=>void action('EQUIP_ITEM',{id})}
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}
  <Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/>
  </div>
@@ -130,10 +132,10 @@ function App(){
  <button disabled={resetting} onClick={()=>{setConfirmReset(false);setResetText('');}}>Cancelar</button></div></>}
  </section></div>
  <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
- <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} items={inventory?.items||[]} onAction={action}/>
+ <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} classId={status.classId||1} items={inventory?.items||[]} onAction={action}/>
  {status.essence!==undefined&&<Fusion items={inventory?.items||[]} essence={status.essence} onAction={action}/>}</div>
  <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
- {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
+ {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} classId={status.classId||1} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
  </div></section></div></>}
  </main></div>;
 }

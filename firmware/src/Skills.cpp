@@ -5,7 +5,7 @@ static const SkillDefinition definitions[]={
  {"Power Attack","Every third attack deals 50% extra damage",4,0},
  {"Iron Skin","Reduce incoming damage by 2",2,-1},
  {"Regeneration","Recover 1 HP every 3 seconds",4,2},
- {"Double Jump","Jump again while descending",3,-1},
+ {"Fleet Foot","Increase walking speed by 3",3,-1},
  {"Dash","Increase walking speed by 6",5,4},
  {"Treasure Sense","Gain 5 extra gold from chests",2,-1},
  {"Lucky Drop","25% chance for an extra potion in chests",4,6}

@@ -5,6 +5,7 @@
 #include "SaveManager.h"
 #include "Skills.h"
 #include "Appearance.h"
+#include "WorldGenerator.h"
 #include <cstring>
 namespace dungeon {
 void Communication::poll(Game& g) {
@@ -27,18 +28,35 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.3.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.4.0"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
   data["paused"]=g.paused; data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
+  data["roomType"]=roomTypeName(g.room.type); data["mapX"]=g.progress.mapX; data["mapY"]=g.progress.mapY;
+  data["requestedDoor"]=g.requestedDoor;
   data["appearance"]=g.progress.appearance;
   JsonArray looks=data["appearances"].to<JsonArray>();
   for(unsigned i=0;i<AppearanceCount;i++) {
    JsonObject row=looks.add<JsonObject>(); row["id"]=i; row["name"]=appearanceName(i);
    row["requirement"]=appearanceRequirement(i); row["unlocked"]=appearanceUnlocked(g.progress,i);
   }
+ } else if(!strcmp(type,"GET_MAP")) {
+  char tiles[TileCount+1];
+  for(int i=0;i<TileCount;i++) {
+   Tile t=g.room.tiles[i]; tiles[i]=t==Tile::Wall?'#':t==Tile::Pillar?'P':t==Tile::Hazard?'!':'.';
+  }
+  tiles[TileCount]=0; data["tiles"]=String(tiles); data["width"]=MapW; data["height"]=MapH;
+  data["x"]=g.progress.mapX; data["y"]=g.progress.mapY; data["type"]=roomTypeName(g.room.type);
+  data["doors"]=g.room.doors; data["heroX"]=int(g.hero.x/TileSize); data["heroY"]=int(g.hero.y/TileSize);
+  data["chest"]=g.room.hasChest&&!g.room.chestOpen; data["chestX"]=int(g.room.chestX/TileSize); data["chestY"]=int(g.room.chestY/TileSize);
+  JsonArray enemies=data["enemies"].to<JsonArray>();
+  for(int i=0;i<g.room.enemyCount;i++) if(g.room.enemies[i].alive) {
+   JsonObject e=enemies.add<JsonObject>(); e["x"]=int(g.room.enemies[i].x/TileSize); e["y"]=int(g.room.enemies[i].y/TileSize);
+  }
+ } else if(!strcmp(type,"SET_ROUTE")) {
+  if(!g.requestDoor(req["payload"]["door"]|0)) { ok=false; out["error"]="door_unavailable"; }
  } else if(!strcmp(type,"SET_APPEARANCE")) {
   if(!selectAppearance(g.progress,req["payload"]["id"]|99u)) { ok=false; out["error"]="appearance_locked"; }
   else saveProgress(g.progress);

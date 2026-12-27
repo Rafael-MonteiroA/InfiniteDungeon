@@ -1,0 +1,27 @@
+#include "SaveManager.h"
+#include <Preferences.h>
+#include <cassert>
+#include <cstdio>
+using namespace dungeon;
+struct Old1 { uint32_t seed,room,level,xp,gold,kills,deaths,potions; };
+struct Old2 { Old1 base; Gear gear[GearCapacity]; uint32_t equipped[GearSlots],nextGearId; };
+struct Old3 { Old2 base; uint32_t skillMask; };
+struct Old4 { Old2 base; uint32_t skillMask,appearance; };
+template<class T> struct Record { uint32_t version,sequence; T progress; uint32_t checksum; };
+template<class T> static void put(uint32_t version,const T& p) {
+ Preferences::store.clear(); Record<T> r{};r.version=version;r.sequence=1;r.progress=p;
+ auto bytes=reinterpret_cast<const uint8_t*>(&r);uint32_t hash=2166136261u;
+ for(size_t i=0;i<sizeof(r)-4;i++) hash=(hash^bytes[i])*16777619u;
+ r.checksum=hash;Preferences n;n.putBytes("a",&r,sizeof(r));
+}
+int main() {
+ Old1 one{42,159,12,20,80,90,1,2}; Progress p;
+ put(1,one); assert(loadProgress(p)); assert(p.mapX==159 && p.level==12 && p.nextGearId==1);
+ Old2 two{};two.base=one;two.nextGearId=8;two.gear[0]={7,0,2,3};two.equipped[0]=7;
+ put(2,two);assert(loadProgress(p));assert(p.mapX==159 && p.gear[0].id==7 && p.equipped[0]==7);
+ Old3 three{two,5};put(3,three);assert(loadProgress(p));assert(p.skillMask==5 && p.mapX==159);
+ Old4 four{two,5,2};put(4,four);assert(loadProgress(p));assert(p.appearance==2 && p.skillMask==5 && p.mapX==159);
+ p.mapX=160;p.mapY=-1;p.branchMask=4;p.spineFlags=3;assert(saveProgress(p));Progress q;assert(loadProgress(q));
+ assert(q.mapX==160 && q.mapY==-1 && q.branchMask==4 && q.spineFlags==3 && q.gear[0].id==7 && q.appearance==2);
+ std::puts("Save migration v1-v4 and v5 roundtrip passed.");
+}

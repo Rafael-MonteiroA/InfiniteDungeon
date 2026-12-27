@@ -1,6 +1,6 @@
 # Arquitetura
-Game atualiza a simulação em passos de 1/60 s. Physics resolve colisões com blocos e chão. WorldGenerator produz uma sala a partir de seed e índice. Combat aplica ataques e progressão. Renderer desenha em um sprite de tela e envia ao LCD. Input lê os botões com debounce. SaveManager alterna registros NVS com versão e checksum. Communication processa linhas IDP com orçamento por ciclo.
+WorldGenerator deriva a sala da seed e das coordenadas da espinha. As portas laterais conectam a salas de retorno. Physics resolve colisões e busca o próximo tile com BFS. Game escolhe objetivos e portas. Combat move inimigos e resolve ataques. Renderer desenha a sala em framebuffer de 320 × 170.
 
-O Companion usa React e TypeScript na interface Tauri. Rust mantém a porta serial e encaminha pedidos ao firmware. O firmware possui a autoridade sobre o estado. A desconexão não altera o jogo.
+O registro NVS versão 5 acrescenta coordenadas e portas laterais visitadas. A leitura migra versões 1 a 4 e valida checksum. O save ocorre nas transições e em alterações explícitas de equipamentos, habilidades e aparência.
 
-Equipment gerencia cinco slots e os bônus aplicados por Combat e Game. A versão 4 do registro NVS inclui aparência, habilidades, itens e slots. Registros das versões 1 a 3 são migrados em memória na leitura. Skills define requisitos, custos e efeitos. O bioma é derivado do índice da sala. HeroSprite renderiza o herói e Appearance valida os desbloqueios cosméticos.
+O protocolo IDP 1.0 transporta estado e comandos por JSON por linha. O Companion consulta GET_MAP para desenhar a sala e mantém um histórico visual da sessão. A autoridade permanece no firmware.

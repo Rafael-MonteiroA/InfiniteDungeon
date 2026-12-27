@@ -1,32 +1,44 @@
 #include "Physics.h"
+#include <cmath>
 #include <algorithm>
 namespace dungeon {
-bool obstacleAhead(const Hero& h,const Room& r) {
- for(int i=0;i<r.blockCount;i++) {
-  const auto &b=r.blocks[i]; float gap=b.x-(h.x+HeroWidth);
-  if(gap>=-2 && gap<20 && h.y>b.top+1) return true;
- } return false;
+static bool openTile(const Room& r,int x,int y) {
+ if(x<0||y<0||x>=MapW||y>=MapH) return false;
+ auto t=r.tiles[y*MapW+x]; return t==Tile::Floor||t==Tile::Hazard;
 }
-void stepPhysics(Hero& h,const Room& r,float dt,float velocity,bool jump,bool allowDouble) {
- if(jump && (h.grounded || (allowDouble && h.jumps<2 && h.vy>0))) {
-  h.jumps=h.grounded?1:h.jumps+1; h.vy=-JumpSpeed; h.grounded=false;
- }
- float nx=std::clamp(h.x+velocity*dt,0.f,RoomWidth-HeroWidth);
- for(int i=0;i<r.blockCount;i++) {
-  const auto &b=r.blocks[i];
-  if(h.y>b.top+0.5f && nx+HeroWidth>b.x && nx<b.x+b.width) {
-   if(h.x+HeroWidth<=b.x+1) nx=b.x-HeroWidth;
-   else if(h.x>=b.x+b.width-1) nx=b.x+b.width;
+bool walkable(const Room& r,float x,float y) {
+ return openTile(r,tileX(x-HeroRadius),tileY(y-HeroRadius))
+  && openTile(r,tileX(x+HeroRadius),tileY(y-HeroRadius))
+  && openTile(r,tileX(x-HeroRadius),tileY(y+HeroRadius))
+  && openTile(r,tileX(x+HeroRadius),tileY(y+HeroRadius));
+}
+bool moveToward(const Room& r,float& x,float& y,float tx,float ty,float distance) {
+ float dx=tx-x,dy=ty-y,len=std::sqrt(dx*dx+dy*dy);
+ if(len<0.01f || distance<=0) return false;
+ float scale=std::min(1.f,distance/len); dx*=scale;dy*=scale;
+ bool moved=false;
+ if(walkable(r,x+dx,y)) { x+=dx; moved=std::abs(dx)>0.001f; }
+ if(walkable(r,x,y+dy)) { y+=dy; moved=moved||std::abs(dy)>0.001f; }
+ return moved;
+}
+bool nextWaypoint(const Room& r,float x,float y,float tx,float ty,float& ox,float& oy) {
+ int sx=tileX(x),sy=tileY(y),gx=tileX(tx),gy=tileY(ty);
+ if(!openTile(r,sx,sy)||!openTile(r,gx,gy)) return false;
+ int start=sy*MapW+sx,goal=gy*MapW+gx;
+ if(start==goal) { ox=tx;oy=ty;return true; }
+ int16_t prev[TileCount],queue[TileCount]; for(int i=0;i<TileCount;i++) prev[i]=-1;
+ int head=0,tail=0; queue[tail++]=start;prev[start]=start;
+ static const int dx[]={1,-1,0,0},dy[]={0,0,1,-1};
+ while(head<tail && prev[goal]<0) {
+  int c=queue[head++],cx=c%MapW,cy=c/MapW;
+  for(int d=0;d<4;d++) {
+   int nx=cx+dx[d],ny=cy+dy[d]; if(!openTile(r,nx,ny)) continue;
+   int n=ny*MapW+nx; if(prev[n]>=0) continue;
+   prev[n]=c;queue[tail++]=n;
   }
  }
- h.x=nx; float old=h.y; h.vy+=Gravity*dt; float ny=h.y+h.vy*dt;
- float surface=Floor;
- for(int i=0;i<r.blockCount;i++) {
-  const auto &b=r.blocks[i];
-  if(h.x+HeroWidth>b.x && h.x<b.x+b.width && old<=b.top+0.5f && ny>=b.top)
-   surface=std::min(surface,b.top);
- }
- h.grounded=false;
- if(h.vy>=0 && ny>=surface) { h.y=surface; h.vy=0; h.grounded=true; h.jumps=0; } else h.y=ny;
+ if(prev[goal]<0) return false;
+ int n=goal; while(prev[n]!=start) n=prev[n];
+ ox=center(n%MapW);oy=center(n/MapW);return true;
 }
 }

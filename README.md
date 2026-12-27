@@ -1,26 +1,30 @@
-# Infinite Dungeon
-RPG de plataforma autônomo para LilyGO T-Display S3 padrão. O firmware executa a simulação e o Companion consulta o dispositivo por USB.
+# Infinite Dungeon — Dungeon Realms 0.4
+RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
-## Primeiro marco
-Salas determinísticas, plataformas sólidas, salto automático, combate, baús, poções, níveis, chefe periódico e salvamento de progresso por sala. O Companion oferece painel, seleção de porta, pausa e perfil. A lista de recursos pendentes está em docs/ROADMAP.md.
+## Jogabilidade
+O herói percorre salas vistas de cima, combate inimigos, coleta baús e escolhe portas. A espinha principal avança para leste. Portas laterais levam a salas de tesouro ou descanso e retornam à espinha. O perfil Agressivo prioriza o avanço. Os demais exploram os desvios disponíveis. O Companion pode solicitar a próxima porta após o combate e a coleta.
 
-## Hardware
-A configuração assume LCD paralelo ST7789 de 170 × 320 da versão padrão. A revisão física precisa ser confirmada antes de gravar. A porta USB identifica Espressif e não comprova o modelo. Consulte a [documentação da LilyGO](https://github.com/Xinyuan-LilyGO/T-Display-S3). GPIO15 alimenta periféricos, GPIO38 controla iluminação, GPIO14 alterna pausa e GPIO0 é BOOT. Não use RESET como controle.
+As salas têm paredes, pilares, armadilhas e cinco biomas. Há salas normais, de tesouro, elite, armadilha, descanso e chefe. O mapa mostra a sala atual e as salas visitadas nesta sessão do Companion. Equipamentos, habilidades e aparências continuam disponíveis.
 
 ## Firmware
-Instale PlatformIO e execute `pio run -d firmware` na raiz. Para gravar na placa confirmada, use `pio run -d firmware -t upload --upload-port COMx`. A gravação substitui o firmware existente. Não execute erase. A configuração USB CDC é feita no platformio.ini.
+Instale PlatformIO. Na raiz execute `pio run -d firmware`. Para gravar na placa confirmada T-Display S3 padrão, execute `pio run -d firmware -t upload --upload-port COM5`, substituindo a porta pela real. Feche a conexão do Companion antes de gravar. A gravação substitui o firmware. Evite apagar toda a flash se quiser preservar o progresso.
 
-## Desktop
-Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em companion, execute npm install e npm run tauri dev. O aplicativo usa portas seriais reais. Feche outros monitores seriais antes de conectar.
+A versão 5 do save migra os registros 1 a 4. O índice antigo é usado como posição na espinha. O herói reinicia na entrada da sala atual. A migração mantém nível, equipamentos, habilidades e aparência disponíveis no save anterior.
 
-Equipamentos são encontrados em baús e podem ser equipados no Companion. Armas e acessórios aumentam o dano, armaduras e elmos reduzem dano e botas aumentam a velocidade. O inventário comporta 12 itens. O descarte exige confirmação e não remove itens equipados.
+GPIO14 alterna pausa. BOOT abre e fecha informações durante a execução. A pinagem é a da [LilyGO T-Display S3 padrão](https://github.com/Xinyuan-LilyGO/T-Display-S3).
 
-A cada 16 salas o bioma muda entre cripta, caverna, castelo, inferno e masmorra congelada. Cada nível concede um ponto de habilidade. O Companion permite desbloquear habilidades respeitando nível e pré-requisitos.
+## Companion
+Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companion`, execute `npm install` e `npm run tauri -- dev`. Para compilar um executável use `npm run tauri -- build --no-bundle`. Selecione a porta USB e conecte.
 
-O Companion mostra itens em pixel art, compara bônus e exibe os equipamentos no retrato. Aparências de capa são desbloqueadas por nível, profundidade e vitórias. O bestiário e as conquistas ficam na seção Jornada.
+## Testes
+Na raiz, com C++17 execute:
+```
+g++ -O2 -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp firmware/src/Appearance.cpp -o engine-test
+```
+Execute `engine-test`. Os testes cobrem conectividade de salas, movimento, combate, progressão e desbloqueios. A validação visual e de desempenho na placa permanece necessária para a versão top-down.
 
-## Testes do motor
-Com um compilador C++17, na raiz execute `g++ -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp firmware/src/Appearance.cpp -o engine-test` e execute engine-test. Os testes não substituem verificação em hardware.
-
-## Limitações
-O salvamento restaura o início da última sala concluída e mantém duas cópias com checksum em NVS. O jogo não precisa do PC. A taxa de 30 FPS é uma meta ainda não medida na placa. Wi-Fi, equipamentos, árvore de habilidades e economia de compras estão no roteiro.
+Para testar a migração de saves em memória, compile também:
+```
+g++ -std=c++17 -Itests/fakes -Ifirmware/include -Ifirmware/src tests/save.cpp firmware/src/SaveManager.cpp -o save-test
+```
+O teste usa uma implementação em memória de Preferences e verifica os formatos 1 a 4 e o ciclo de gravação e leitura do formato 5.

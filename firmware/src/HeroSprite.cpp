@@ -2,29 +2,11 @@
 #include "HeroSprite.h"
 #include <algorithm>
 namespace dungeon {
-static const char* heroPixels[]={
- "......dddd......",
- ".....dssssd.....",
- "....dshhhhsd....",
- "....dshhhhsd....",
- "....dshhddhd....",
- "....dsgggggd....",
- "....dswwwwdd....",
- ".....dwwdd......",
- "...dddggsdd.....",
- "..drrdshhhsd....",
- ".drrrdshhhhsd...",
- ".drrrdshhghsd...",
- ".drrrdshhhhsd...",
- "..drrddshhsd....",
- "..drrd dshsd....",
- "...ddd.dsssd....",
- "....dd.dsssd....",
- "....dhs.dhsd....",
- "....dhs.dhsd....",
- "....dhs.dhsd....",
- "....dgg.dggd....",
- "....dddd.dddd..."
+static const char* pixels[]={
+ "...dddddd...","..dshhhhsd..",".dshhhhhhsd.","dshhhhhhhhsd",
+ "dshhgggghhsd","dshhgggghhsd",".dshgggghsd.","..dsggggsd..",
+ ".ddssssssdd.","dsssaasssssd","dshhaaaahhsd","dssaaaggaasd",
+ ".dsaaagaaasd","..dssaasssd.","..drrssrrd..","...dddddd..."
 };
 static uint16_t gearColor(const Progress& p,unsigned slot,uint16_t fallback) {
  if(slot>=GearSlots || !p.equipped[slot]) return fallback;
@@ -34,31 +16,40 @@ static uint16_t gearColor(const Progress& p,unsigned slot,uint16_t fallback) {
  }
  return fallback;
 }
-void drawHero(TFT_eSprite& s,const Hero& h,const Progress& p,Mood mood,int x,int y,float t,bool paused) {
+static void rotate(Facing f,int u,int v,int& x,int& y) {
+ switch(f) {
+ case Facing::Up:x=-u;y=-v;break;
+ case Facing::Left:x=-v;y=u;break;
+ case Facing::Right:x=v;y=-u;break;
+ default:x=u;y=v;break;
+ }
+}
+void drawHero(TFT_eSprite& s,const Hero& h,const Progress& p,Mood,int x,int y,float t,bool paused) {
  static const uint16_t capes[]={0xA946,0xD4A4,0x4D7F,0xA31F};
- const uint16_t dark=0x2106, steel=0x9E9F, gold=0xFE20, cape=capes[p.appearance<4?p.appearance:0], light=0xDF5F;
- uint16_t armor=gearColor(p,2,0x3D9F), helm=gearColor(p,1,steel), boots=gearColor(p,3,steel);
- int stride=(!paused && h.grounded && mood!=Mood::Attack)?int(t*9)%2:0;
- for(int row=0;row<22;row++) for(int col=0;col<16;col++) {
-  char c=heroPixels[row][col]; uint16_t color;
+ uint16_t cape=capes[p.appearance<4?p.appearance:0], armor=gearColor(p,2,0x3D9F), helm=gearColor(p,1,0x9E9F);
+ s.fillEllipse(x,y+3,7,4,0x1084);
+ int stride=(!paused&&h.moving)?int(t*10)%2:0;
+ for(int row=0;row<16;row++) for(int col=0;col<12;col++) {
+  char c=pixels[row][col]; uint16_t color;
   switch(c) {
-   case 'd':color=dark;break; case 's':color=row<6?helm:armor;break;
-   case 'h':color=row<6?light:row>=17?boots:armor;break;
-   case 'g':color=gold;break; case 'r':color=cape;break; case 'w':color=0xF6D0;break;
-   default:continue;
+   case 'd':color=0x2106;break; case 's':color=row<8?helm:armor;break;
+   case 'h':color=0xDF5F;break; case 'g':color=0xFE20;break;
+   case 'a':color=armor;break; case 'r':color=cape;break; default:continue;
   }
-  int shift=(row>=17 && stride)?(col<8?-1:1):0;
-  s.drawPixel(x+col-3+shift,y-22+row,color);
+  int u=col-6,v=row-8,rx,ry;
+  if(row>=14 && stride) v+=(col<6?-1:1);
+  rotate(h.facing,u,v,rx,ry); s.drawPixel(x+rx,y+ry,color);
  }
- int wx=x+11, wy=y-11;
+ int ax,ay,bx,by;
  if(h.attackFlash>0) {
-  s.drawLine(wx,wy,wx+12,wy-3,light); s.drawLine(wx+1,wy+1,wx+12,wy-2,steel);
-  s.drawLine(wx+6,wy-10,wx+13,wy-5,gold);
+  rotate(h.facing,3,3,ax,ay);rotate(h.facing,4,15,bx,by);
+  s.drawLine(x+ax,y+ay,x+bx,y+by,0xFFFF);
+  rotate(h.facing,-4,12,bx,by);s.drawLine(x+ax,y+ay,x+bx,y+by,0xFE20);
  } else {
-  s.drawLine(wx,wy+2,wx+5,wy-11,gearColor(p,0,steel));
-  s.drawLine(wx+1,wy+2,wx+6,wy-11,light);
-  s.drawLine(wx-2,wy,wx+3,wy+2,gold);
+  rotate(h.facing,6,1,ax,ay);rotate(h.facing,9,8,bx,by);
+  s.drawLine(x+ax,y+ay,x+bx,y+by,gearColor(p,0,0x9E9F));
+  s.drawPixel(x+bx,y+by,0xFFFF);
  }
- if(h.hurt>0) s.drawRect(x-3,y-23,17,23,0xF800);
+ if(h.hurt>0) s.drawCircle(x,y,9,0xF800);
 }
 }

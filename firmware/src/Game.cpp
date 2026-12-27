@@ -5,12 +5,47 @@
 #include "Equipment.h"
 #include "Skills.h"
 #include <cmath>
+#include <algorithm>
 namespace dungeon {
+static float distance(float x,float y,float a,float b) { float dx=x-a,dy=y-b; return std::sqrt(dx*dx+dy*dy); }
+static void doorPosition(uint8_t d,float& x,float& y) {
+ x=d==West?center(0):d==East?center(19):center(10);
+ y=d==North?center(0):d==South?center(8):center(4);
+}
 void Game::begin(const Progress& p) {
  progress=p; hero=Hero{}; hero.maxHp=100+(progress.level-1)*10; hero.hp=hero.maxHp;
  restartRoom();
 }
-void Game::restartRoom() { room=generateRoom(progress.seed,progress.room); hero.x=18; hero.y=Floor; hero.vy=0; hero.grounded=true; hero.jumps=0; }
+void Game::restartRoom(uint8_t entrance) {
+ room=generateRoom(progress.seed,progress.mapX,progress.mapY);
+ if(progress.mapY==0) {
+  if(progress.spineFlags&1) for(int i=0;i<room.enemyCount;i++) room.enemies[i].alive=false;
+  if(progress.spineFlags&2) room.chestOpen=true;
+ }
+ if(!entrance) entrance=progress.mapY<0?South:progress.mapY>0?North:West;
+ hero.x=entrance==West?center(1):entrance==East?center(18):center(10);
+ hero.y=entrance==North?center(1):entrance==South?center(7):center(4);
+ hero.facing=entrance==West?Facing::Right:entrance==East?Facing::Left:entrance==North?Facing::Down:Facing::Up;
+ hero.moving=false; navTime=0; goalX=goalY=-1; requestedDoor=0; hazardTime=0;
+}
+bool Game::requestDoor(uint8_t d) {
+ if((d!=West&&d!=East&&d!=North&&d!=South)||!(room.doors&d)) return false;
+ // The spine advances east. Returning west would revisit completed encounters.
+ if(d==West && progress.mapY==0) return false;
+ requestedDoor=d; return true;
+}
+void Game::enterDoor(uint8_t d) {
+ if(progress.mapY==0) {
+  if(d==East) { progress.mapX++; progress.branchMask=0; progress.spineFlags=0; }
+  else if(d==North||d==South) {
+   progress.spineFlags=1u|(room.chestOpen?2u:0u);
+   progress.branchMask|=d; progress.mapY=d==North?-1:1;
+  }
+ } else progress.mapY=0;
+ progress.room++; restartRoom(oppositeDoor(d));
+ if(room.type==RoomType::Rest) hero.hp=std::min(hero.maxHp,hero.hp+30);
+ checkpoint=true;
+}
 void Game::tick(float dt) {
  checkpoint=false; if(paused) return;
  if(hero.hp<=0) {
@@ -18,36 +53,69 @@ void Game::tick(float dt) {
  }
  mood=Mood::Explore;
  if(hasSkill(progress,Skill::Regen)) {
-  regenTime+=dt;
-  if(regenTime>=3) { regenTime-=3; if(hero.hp<hero.maxHp) hero.hp+=1; }
+  regenTime+=dt; if(regenTime>=3) { regenTime-=3; hero.hp=std::min(hero.maxHp,hero.hp+1); }
  }
  if(hero.hp<hero.maxHp*0.35f && progress.potions) {
-  progress.potions--; hero.hp+=35; if(hero.hp>hero.maxHp) hero.hp=hero.maxHp; mood=Mood::Heal;
+  progress.potions--; hero.hp=std::min(hero.maxHp,hero.hp+35); mood=Mood::Heal;
  }
- bool near=false;
+ float tx=hero.x,ty=hero.y,best=1000000; bool fighting=false;
  for(int i=0;i<room.enemyCount;i++) {
-  const auto &e=room.enemies[i];
-  if(e.alive && std::abs(e.x-(hero.x+6))<19 && std::abs(hero.y-Floor)<24) near=true;
+  const auto &e=room.enemies[i]; if(!e.alive) continue;
+  float d=distance(hero.x,hero.y,e.x,e.y);
+  if(d<best) {best=d;tx=e.x;ty=e.y;fighting=true;}
  }
- float speed=(profile==Profile::Defensive?Speed*0.8f:Speed)+gearBonus(progress,GearKind::Boots)*2;
- if(hasSkill(progress,Skill::Dash)) speed+=6;
- bool jump=obstacleAhead(hero,room);
- if(jump) mood=Mood::Jump;
- stepPhysics(hero,room,dt,near?0:speed,jump && !near,hasSkill(progress,Skill::DoubleJump));
+ bool hasSpace=false; for(const auto &g:progress.gear) if(!g.id) hasSpace=true;
+ uint8_t exit=0;
+ if(!fighting && room.hasChest && !room.chestOpen && hasSpace) {
+  tx=room.chestX;ty=room.chestY;
+  if(distance(hero.x,hero.y,tx,ty)<10 && awardGear(progress,progress.room+1)) {
+   room.chestOpen=true; progress.gold+=room.type==RoomType::Treasure?24:12; progress.potions++;
+   if(hasSkill(progress,Skill::Treasure)) progress.gold+=5;
+   if(hasSkill(progress,Skill::Lucky) && ((progress.seed^(progress.room*2654435761u))%4)==0) progress.potions++;
+   mood=Mood::Loot;
+  }
+ } else if(!fighting) {
+  if(requestedDoor && (room.doors&requestedDoor)) exit=requestedDoor;
+  else if(progress.mapY<0) exit=South;
+  else if(progress.mapY>0) exit=North;
+  else {
+   uint8_t remaining=room.doors & ~progress.branchMask;
+   if(profile!=Profile::Aggressive && (remaining&North)) exit=North;
+   else if(profile!=Profile::Aggressive && (remaining&South)) exit=South;
+   else exit=East;
+  }
+  doorPosition(exit,tx,ty);
+  if(distance(hero.x,hero.y,tx,ty)<5) { enterDoor(exit); return; }
+ }
+ float dist=distance(hero.x,hero.y,tx,ty);
+ hero.moving=false;
+ if(fighting && dist<17) {
+  float dx=tx-hero.x,dy=ty-hero.y;
+  hero.facing=std::abs(dx)>std::abs(dy)?(dx>0?Facing::Right:Facing::Left):(dy>0?Facing::Down:Facing::Up);
+ }
+ if(!(fighting && dist<17) && dist>1) {
+  navTime-=dt;
+  if(navTime<=0 || std::abs(tx-goalX)>8 || std::abs(ty-goalY)>8) {
+   if(!nextWaypoint(room,hero.x,hero.y,tx,ty,wayX,wayY)) {wayX=hero.x;wayY=hero.y;}
+   goalX=tx;goalY=ty;navTime=0.12f;
+  }
+  float dx=wayX-hero.x,dy=wayY-hero.y;
+  if(std::abs(dx)>std::abs(dy)) hero.facing=dx>0?Facing::Right:Facing::Left;
+  else if(std::abs(dy)>0.1f) hero.facing=dy>0?Facing::Down:Facing::Up;
+  float speed=Speed*(profile==Profile::Defensive?0.8f:1.f)+gearBonus(progress,GearKind::Boots)*2;
+  if(hasSkill(progress,Skill::Fleet)) speed+=3;
+  if(hasSkill(progress,Skill::Dash)) speed+=6;
+  hero.moving=moveToward(room,hero.x,hero.y,wayX,wayY,speed*dt);
+ }
+ hazardTime=std::max(0.f,hazardTime-dt);
+ int hx=tileX(hero.x),hy=tileY(hero.y);
+ if(hx>=0&&hx<MapW&&hy>=0&&hy<MapH&&room.tiles[hy*MapW+hx]==Tile::Hazard&&hazardTime<=0) {
+  hero.hp-=3;hero.hurt=0.22f;hazardTime=0.8f;
+ }
  stepCombat(hero,room,progress,dt,mood);
- if(!room.chestOpen && hero.x+12>=room.chestX && awardGear(progress,progress.room+1)) {
-  room.chestOpen=true; progress.gold+=12; progress.potions++; mood=Mood::Loot;
-  if(hasSkill(progress,Skill::Treasure)) progress.gold+=5;
-  if(hasSkill(progress,Skill::Lucky) && ((progress.seed^(progress.room*2654435761u))%4)==0) progress.potions++;
- }
- if(hero.x>=RoomWidth-14) {
-  progress.room++; restartRoom(); checkpoint=true;
- }
 }
 const char* Game::moodName() const {
- switch(mood) {
- case Mood::Attack:return "attack"; case Mood::Jump:return "jump"; case Mood::Loot:return "loot";
- case Mood::Heal:return "heal"; case Mood::Dead:return "dead"; default:return "explore";
- }
+ switch(mood) { case Mood::Attack:return "attack"; case Mood::Loot:return "loot";
+ case Mood::Heal:return "heal"; case Mood::Dead:return "dead"; default:return "explore"; }
 }
 }

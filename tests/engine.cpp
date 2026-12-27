@@ -22,6 +22,14 @@ int main() {
  Progress gear; assert(awardGear(gear,1)); auto item=gear.gear[0];
  assert(equipGear(gear,item.id)); assert(gearBonus(gear,static_cast<GearKind>(item.kind))==int(item.power));
  assert(!discardGear(gear,item.id)); assert(unequipGear(gear,item.kind)); assert(discardGear(gear,item.id));
+ Progress trade; trade.gold=100;
+ assert(buyPotion(trade) && trade.gold==88 && trade.potions==3);
+ assert(buyGear(trade) && trade.gold==53 && trade.gear[0].id);
+ auto purchased=trade.gear[0].id; auto cost=upgradePrice(trade.gear[0]);
+ trade.gold=200; assert(upgradeGear(trade,purchased) && trade.gold==200-cost);
+ trade.gold=0; assert(!buyPotion(trade) && !buyGear(trade) && !upgradeGear(trade,purchased));
+ trade.gold=1000; trade.potions=MaxPotions; assert(!buyPotion(trade));
+ trade.gear[0].power=MaxGearPower; assert(!upgradeGear(trade,purchased) && trade.gold==1000);
  Progress skills; skills.level=4; assert(!unlockSkill(skills,1)); assert(unlockSkill(skills,0)); assert(unlockSkill(skills,1));
  assert(availablePoints(skills)==1); assert(!selectAppearance(skills,1)); skills.level=5; assert(selectAppearance(skills,1));
  Progress tree; tree.level=40;

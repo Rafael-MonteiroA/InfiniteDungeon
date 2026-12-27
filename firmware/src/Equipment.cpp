@@ -35,6 +35,27 @@ bool discardGear(Progress& p,uint32_t id) {
  for(auto &g:p.gear) if(g.id==id) { g={}; return true; }
  return false;
 }
+uint32_t upgradePrice(const Gear& g) {
+ return g.id && g.power<MaxGearPower ? g.power*15+g.rarity*5 : 0;
+}
+bool buyPotion(Progress& p) {
+ if(p.gold<PotionPrice || p.potions>=MaxPotions) return false;
+ p.gold-=PotionPrice; p.potions++; return true;
+}
+bool buyGear(Progress& p) {
+ if(p.gold<GearPrice) return false;
+ if(!awardGear(p,p.nextGearId^(p.room*2654435761u))) return false;
+ p.gold-=GearPrice; return true;
+}
+bool upgradeGear(Progress& p,uint32_t id) {
+ if(!id) return false;
+ for(auto &g:p.gear) if(g.id==id) {
+  uint32_t cost=upgradePrice(g);
+  if(!cost || p.gold<cost) return false;
+  p.gold-=cost; g.power++; return true;
+ }
+ return false;
+}
 int gearBonus(const Progress& p,GearKind kind) {
  auto k=static_cast<uint32_t>(kind); if(k>=GearSlots || !p.equipped[k]) return 0;
  for(const auto &g:p.gear) if(g.id==p.equipped[k] && g.kind==k) return int(g.power);

@@ -9,7 +9,7 @@
 - [ ] Gravar a versão top-down na LilyGO e verificar display, FPS, botões, USB e migração real.
 
 ## Próximas etapas
-- [ ] Comércio e crafting.
+- [x] Comércio e crafting no Companion com firmware 0.7.
 - [ ] Arenas e ataques especiais de chefes.
 - [ ] Mais topologias de dungeon e salas secretas.
 - [ ] Medir equilíbrio e consumo de memória no hardware.

@@ -28,7 +28,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.6.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.7.0"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
@@ -71,6 +71,21 @@ void Communication::respond(Game& g,const char* line) {
   }
  } else if(!strcmp(type,"UNLOCK_SKILL")) {
   if(!unlockSkill(g.progress,req["payload"]["id"]|99u)) { ok=false; out["error"]="skill_unavailable"; }
+  else saveProgress(g.progress);
+ } else if(!strcmp(type,"GET_MARKET")) {
+  data["potionPrice"]=PotionPrice; data["gearPrice"]=GearPrice;
+  data["maxPotions"]=MaxPotions; data["maxPower"]=MaxGearPower;
+  bool space=false; for(const auto &item:g.progress.gear) if(!item.id) space=true;
+  data["gearSpace"]=space;
+  JsonArray upgrades=data["upgrades"].to<JsonArray>();
+  for(const auto &item:g.progress.gear) if(item.id) {
+   JsonObject row=upgrades.add<JsonObject>(); row["id"]=item.id; row["price"]=upgradePrice(item);
+  }
+ } else if(!strcmp(type,"BUY_POTION") || !strcmp(type,"BUY_GEAR") || !strcmp(type,"UPGRADE_GEAR")) {
+  bool changed=!strcmp(type,"BUY_POTION") ? buyPotion(g.progress)
+   :!strcmp(type,"BUY_GEAR") ? buyGear(g.progress)
+   :upgradeGear(g.progress,req["payload"]["id"]|0u);
+  if(!changed) { ok=false; out["error"]="purchase_unavailable"; }
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;

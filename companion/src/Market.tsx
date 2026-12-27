@@ -1,0 +1,31 @@
+import React,{useState} from 'react';
+import {PixelArt} from './PixelArt';
+type Item={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
+export type MarketData={potionPrice:number,gearPrice:number,maxPotions:number,maxPower:number,gearSpace:boolean,upgrades:{id:number,price:number}[]};
+const art=['weapon','helmet','armor','boots','accessory'];
+const names=['Arma','Elmo','Armadura','Botas','Acessório'];
+export function Market({data,supported,gold,potions,items,onAction}:{data:MarketData|null,supported:boolean,gold:number,potions:number,items:Item[],onAction:(cmd:string,p?:object)=>Promise<boolean>}){
+ const [busy,setBusy]=useState(false);
+ async function trade(cmd:string,p:object={}){if(busy)return;setBusy(true);try{await onAction(cmd,p);}finally{setBusy(false);}}
+ if(!supported)return <section><h2>Mercado e forja</h2><p>Atualize o firmware da LilyGO para 0.7 para usar o mercado e a forja.</p></section>;
+ if(!data)return <section>Carregando mercado…</section>;
+ return <section><div className="section-heading"><div><div className="eyebrow">COMÉRCIO</div><h2>Mercado e forja</h2></div><div className="point-pill">{gold} ouro</div></div>
+ <p>Compre suprimentos ou melhore seus equipamentos com ouro.</p>
+ <div className="skill-group"><div className="skill-group-heading"><span className="skill-seal">◆</span><h3>Mercado</h3></div>
+ <div className="skill-grid">
+ <article className="skill-card"><b>Poção de cura</b><small>{potions} / {data.maxPotions} no inventário</small>
+ <button className="primary" disabled={busy||gold<data.potionPrice||potions>=data.maxPotions} onClick={()=>void trade('BUY_POTION')}>Comprar · {data.potionPrice} ouro</button></article>
+ <article className="skill-card"><b>Equipamento surpresa</b><small>Peça aleatória para o inventário.</small>
+ <button className="primary" disabled={busy||gold<data.gearPrice||!data.gearSpace} onClick={()=>void trade('BUY_GEAR')}>Comprar · {data.gearPrice} ouro</button></article>
+ </div></div>
+ <div className="skill-group"><div className="skill-group-heading"><span className="skill-seal">✦</span><h3>Forja</h3></div>
+ <p>Melhore o poder de uma peça equipada ou guardada até +{data.maxPower}.</p>
+ <div className="skill-grid">{items.map(item=>{
+ const price=data.upgrades.find(u=>u.id===item.id)?.price||0;
+ return <article className="skill-card" key={item.id}>
+ <div className="row"><PixelArt kind={art[item.kind]} rarity={item.rarity} size={40}/><b>{names[item.kind]} +{item.power}</b></div>
+ <small>{item.equipped?'Equipado':'No inventário'}</small>
+ <button disabled={busy||!price||gold<price} onClick={()=>void trade('UPGRADE_GEAR',{id:item.id})}>{price?'Melhorar · '+price+' ouro':'Poder máximo'}</button></article>;
+ })}</div>{!items.length&&<p>Encontre ou compre uma peça para melhorar.</p>}</div>
+ </section>;
+}

@@ -5,10 +5,11 @@ import {Gallery,FieldGuide} from './Gallery';
 import {HeroArt} from './PixelArt';
 import {DungeonMap,DungeonSnapshot} from './DungeonMap';
 import {SkillTree,Skills} from './SkillTree';
+import {Market,MarketData} from './Market';
 import './style.css';
 import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
 type Inventory={potions:number,items:Gear[]};
 const pages=[
@@ -17,9 +18,11 @@ const pages=[
  {id:'inventory',label:'Inventário',icon:'M4 8h16v13H4z M8 8V5l4-2 4 2v3 M4 13h16'},
  {id:'journey',label:'Jornada',icon:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4'},
  {id:'skills',label:'Habilidades',icon:'M12 3v6 M5 15l7-6 7 6 M3 15h4v5H3z M17 15h4v5h-4z M10 2h4v5h-4z'},
+ {id:'market',label:'Mercado e forja',icon:'M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-7h6v7'},
  {id:'looks',label:'Aparências',icon:'M8 3h8l2 5-3 3v10H9V11L6 8z'}
 ] as const;
 type Page=typeof pages[number]['id'];
+function hasMarket(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=7));}
 function Icon({path}:{path:string}){return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;}
 function Crest(){return <svg viewBox="0 0 48 48" aria-hidden="true" className="crest">
  <path d="M24 2 43 9v16c0 10-8 17-19 21C13 42 5 35 5 25V9z" fill="#382314" stroke="#e0af50" strokeWidth="2"/>
@@ -31,6 +34,7 @@ function App(){
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState('');
  const [inventory,setInventory]=useState<Inventory|null>(null),[skills,setSkills]=useState<Skills|null>(null);
+ const [market,setMarket]=useState<MarketData|null>(null);
  const [map,setMap]=useState<DungeonSnapshot|null>(null);
  async function scan(){try{setPorts(await invoke<string[]>('ports'));}catch(e){setError(String(e));}}
  async function send<T=Status>(command:string,payload:object={}){
@@ -38,8 +42,14 @@ function App(){
   if(!r.success)throw Error(r.error||'Comando recusado');return r.data;
  }
  async function connect(){try{const s=await send('GET_STATUS');setStatus(s);setActive(true);setError('');}catch(e){setError(String(e));}}
- function disconnect(){setActive(false);setStatus(null);setInventory(null);setSkills(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
+ function disconnect(){setActive(false);setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
+ useEffect(()=>{
+  if(page!=='market'||!active||!hasMarket(status?.firmware))return;
+  let stopped=false;
+  void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(e=>{if(!stopped)setError(String(e));});
+  return()=>{stopped=true;};
+ },[page,active,port,status?.firmware,inventory]);
  useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1;let timer:ReturnType<typeof setTimeout>;
   async function poll(){try{const s=await send('GET_STATUS');if(stopped)return;setStatus(s);setError('');
    if(s.roomType){const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped)setMap(m);}
@@ -49,7 +59,7 @@ function App(){
   if(!stopped)timer=setTimeout(poll,1200);}
   void poll();return()=>{stopped=true;clearTimeout(timer);};
  },[active,port]);
- async function action(cmd:string,p:object={}):Promise<boolean>{try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));setError('');return true;}catch(e){setError(String(e));return false;}}
+ async function action(cmd:string,p:object={}):Promise<boolean>{try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));if(page==='market')setMarket(await send<MarketData>('GET_MARKET'));setError('');return true;}catch(e){setError(String(e));return false;}}
  return <div className="app-shell"><aside className="sidebar"><div className="brand"><Crest/><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
  <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
  <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={active?'online':''}/>{active?'Conectado':'Desconectado'}</div>
@@ -70,6 +80,7 @@ function App(){
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}</div>
  <div hidden={page!=='journey'}><FieldGuide level={status.level} room={status.room} kills={status.kills}/></div>
  <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
+ <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} items={inventory?.items||[]} onAction={action}/></div>
  <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
  {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
  </div></section></div></>}

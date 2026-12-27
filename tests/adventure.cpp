@@ -1,13 +1,31 @@
 #include "AdventureSystems.h"
 #include "WorldGenerator.h"
 #include "Combat.h"
+#include "Game.h"
 #include <cassert>
 #include <cstdio>
 using namespace dungeon;
 int main() {
  Progress p; p.classId=0;
  assert(!createCharacter(p,0) && createCharacter(p,2) && !createCharacter(p,3));
- assert(selectCompanion(p,1) && !selectCompanion(p,4));
+ assert(!selectCompanion(p,1) && !selectCompanion(p,4));
+ assert(rescueCompanion(p,1) && p.companion==1 && selectCompanion(p,1));
+ assert(!rescueCompanion(p,1) && !selectCompanion(p,2));
+ unsigned discoveries=0;
+ for(unsigned seed=1;seed<=200000;seed++) {
+  Progress probe; probe.seed=seed;
+  auto found=findCompanion(probe);
+  if(found) {discoveries++; assert(found<=3); assert(rescueCompanion(probe,found)); assert(!findCompanion(probe));}
+ }
+ assert(discoveries>130 && discoveries<270);
+ p.companionOwned=7; assert(!findCompanion(p));
+ Game rescue; Progress fresh; rescue.begin(fresh);
+ rescue.room.foundCompanion=2;
+ rescue.hero.x=rescue.room.companionX; rescue.hero.y=rescue.room.companionY;
+ rescue.tick(Tick); assert(!rescue.progress.companionOwned);
+ for(int i=0;i<rescue.room.enemyCount;i++) rescue.room.enemies[i].alive=false;
+ rescue.tick(Tick);
+ assert(rescue.progress.companionOwned==2 && rescue.progress.companion==2 && rescue.checkpoint);
  p.relics[12]=1; assert(equipRelic(p,13,0) && !equipRelic(p,13,1));
  assert(relicStrength(p,1)==5 && equipRelic(p,0,0) && !relicStrength(p,1));
  p.gear[0]={1,0,1,2}; p.gear[1]={2,0,1,2}; p.gear[2]={3,0,1,2}; p.nextGearId=4;

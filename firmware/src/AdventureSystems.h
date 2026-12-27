@@ -3,6 +3,8 @@
 namespace dungeon {
 bool createCharacter(Progress&,uint32_t classId);
 bool selectCompanion(Progress&,uint32_t id);
+uint32_t findCompanion(const Progress&);
+bool rescueCompanion(Progress&,uint32_t id);
 bool equipRelic(Progress&,uint32_t index,uint32_t slot);
 bool hasRelic(const Progress&,uint32_t family);
 uint32_t relicStrength(const Progress&,uint32_t family);

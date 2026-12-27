@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {HeroArt} from './PixelArt';
+import {CompanionPortrait} from './CompanionPortrait';
 type Action=(cmd:string,p?:object)=>Promise<boolean>;
 type Relic={index:number,family:number,rarity:string,count:number};
 type Item={id:number,kind:number,rarity:string,equipped:boolean};
@@ -8,7 +9,11 @@ const classes=[
  {name:'Assassino',desc:'Ataca mais rápido. Golpe furtivo causa 25% de dano extra a cada terceiro ataque.'},
  {name:'Mago',desc:'Ataca de longe. Flecha glacial causa 30% de dano extra e desacelera a cada quarto ataque.'}
 ];
-const companions=['Nenhum','Guardião · cura periódica','Fagulha · +2 de dano','Batedor · ouro extra'];
+const companions=[
+ {name:'Guardião',desc:'Cura 3 de vida a cada 5 segundos.'},
+ {name:'Fagulha',desc:'Acrescenta 2 de dano aos ataques.'},
+ {name:'Batedor',desc:'Encontra 2 ouros extras por vitória.'}
+];
 const families=['Guardião · reduz dano','Fúria · aumenta dano','Prosperidade · ouro extra'];
 const rarity:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
 export function CreateCharacter({onAction,existing=false,supported=true,current=1}:{onAction:Action,existing?:boolean,supported?:boolean,current?:number}){
@@ -33,11 +38,23 @@ export function CreateCharacter({onAction,existing=false,supported=true,current=
   finally{setBusy(false);}
  }
 }
-export function CompanionSelect({id,onAction,supported=true}:{id:number,onAction:Action,supported?:boolean}){
- return <section><h2>Companheiro</h2><p>Seu companheiro acompanha o herói automaticamente.</p>
- {!supported&&<p>Disponível com firmware 0.9 ou superior.</p>}
- <select aria-label="Companheiro" disabled={!supported} value={id} onChange={e=>void onAction('SET_COMPANION',{id:Number(e.target.value)})}>
- {companions.map((c,i)=><option key={c} value={i}>{c}</option>)}</select></section>;
+export function CompanionSelect({id,owned=0,found=0,onAction,supported=true}:{id:number,owned?:number,found?:number,onAction:Action,supported?:boolean}){
+ const [busy,setBusy]=useState(false);
+ async function select(next:number){setBusy(true);try{await onAction('SET_COMPANION',{id:next});}finally{setBusy(false);}}
+ return <section><div className="eyebrow">CRIATURAS</div><h2>Companheiros</h2>
+ <p>Cada sala tem 0,1% de chance de esconder um companheiro. Derrote os monstros da sala para recrutá-lo automaticamente.</p>
+ {!supported&&<p role="status">Atualize o firmware para 0.9.2 para descobrir companheiros.</p>}
+ {!!found&&<p className="skill-notice" role="status">Companheiro encontrado nesta sala! Derrote os inimigos para recrutá-lo.</p>}
+ <div className="skill-grid companion-grid">{companions.map((c,i)=>{
+  const n=i+1,unlocked=!!(owned&(1<<i));
+  return <article className={'skill-card companion-card '+(unlocked?'':'companion-locked')} key={n}>
+   <CompanionPortrait id={n}/><h3>{c.name}</h3><p>{c.desc}</p>
+   <small>{unlocked?'Recrutado':'Não encontrado'}</small>
+   <button disabled={!supported||!unlocked||busy||id===n} onClick={()=>void select(n)}>{id===n?'Equipado':unlocked?'Equipar':'Bloqueado'}</button>
+  </article>;
+ })}</div>
+ <button disabled={!supported||!id||busy} onClick={()=>void select(0)}>Explorar sem companheiro</button>
+ </section>;
 }
 export function Relics({relics=[],slots=[0,0,0],onAction,supported=true}:{relics?:Relic[],slots?:number[],onAction:Action,supported?:boolean}){
  return <section><div className="eyebrow">ARTEFATOS</div><h2>Relíquias</h2>

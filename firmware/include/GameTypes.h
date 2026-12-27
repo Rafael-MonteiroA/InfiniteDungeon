@@ -34,11 +34,14 @@ struct Progress {
  uint32_t classId=1, companion=0, essence=0;
  // Three relic families, eight rarities each. Counts allow duplicate drops.
  uint32_t relics[24]{}, relicSlots[3]{};
+ uint32_t companionOwned=0, rescueValid=0, rescueX=0;
+ int32_t rescueY=0; uint32_t rescueDeaths=0;
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;
  float chestX=264,chestY=72; bool hasChest=true,chestOpen=false;
  Biome biome=Biome::Crypt; RoomType type=RoomType::Normal; uint8_t doors=0;
+ uint32_t foundCompanion=0; float companionX=232,companionY=72;
 };
 inline int tileX(float x) { return int(x)/TileSize; }
 inline int tileY(float y) { return int(y)/TileSize; }

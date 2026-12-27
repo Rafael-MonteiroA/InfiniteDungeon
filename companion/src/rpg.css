@@ -160,3 +160,7 @@ input[type=checkbox]{accent-color:#d3a44e;width:16px;height:16px;flex:none}
  .sidebar{border-bottom:3px double #896437}.hero-summary{gap:8px}
  .skill-node p{font-size:10px}.skill-title small{font-size:9px}
 }
+.companion-portrait{display:block;width:112px;height:112px;image-rendering:pixelated;border:2px solid #94703c;background:#241a12}
+.companion-card{align-items:flex-start}
+.companion-locked .companion-portrait{filter:saturate(.55)}
+.companion-card small{color:#d8b77c}

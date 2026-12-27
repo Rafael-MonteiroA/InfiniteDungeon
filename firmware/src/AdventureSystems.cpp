@@ -6,8 +6,25 @@ bool createCharacter(Progress& p,uint32_t id) {
  p.classId=id; return true;
 }
 bool selectCompanion(Progress& p,uint32_t id) {
- if(!p.classId || id>3) return false;
+ if(!p.classId || id>3 || (id && !(p.companionOwned & (1u<<(id-1))))) return false;
  p.companion=id; return true;
+}
+uint32_t findCompanion(const Progress& p) {
+ if(!p.classId || (p.companionOwned&7u)==7u) return 0;
+ if(p.rescueValid && p.rescueX==p.mapX && p.rescueY==p.mapY && p.rescueDeaths==p.deaths) return 0;
+ uint32_t v=p.seed^(p.mapX*0x9e3779b9u)^(uint32_t(p.mapY)*0x85ebca6bu)^(p.deaths*0xc2b2ae35u)^0x4ca73b19u;
+ v^=v>>16; v*=0x7feb352du; v^=v>>15; v*=0x846ca68bu; v^=v>>16;
+ if(v%1000u!=0) return 0;
+ unsigned missing[3]{},count=0;
+ for(unsigned id=1;id<=3;id++) if(!(p.companionOwned&(1u<<(id-1)))) missing[count++]=id;
+ return missing[(v/1000u)%count];
+}
+bool rescueCompanion(Progress& p,uint32_t id) {
+ if(id<1 || id>3 || (p.companionOwned & (1u<<(id-1)))) return false;
+ p.companionOwned|=1u<<(id-1);
+ p.rescueValid=1; p.rescueX=p.mapX; p.rescueY=p.mapY; p.rescueDeaths=p.deaths;
+ if(!p.companion) p.companion=id;
+ return true;
 }
 bool isBoss(Kind k) {return k==Kind::King || k==Kind::Sovereign;}
 float attackRange(const Progress& p) {return p.classId==3?34.f:19.f;}

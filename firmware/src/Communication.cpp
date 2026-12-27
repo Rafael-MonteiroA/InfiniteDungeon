@@ -77,8 +77,9 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.1"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.2"; data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
+  data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;
   data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
@@ -104,6 +105,8 @@ void Communication::respond(Game& g,const char* line) {
   tiles[TileCount]=0; data["tiles"]=String(tiles); data["width"]=MapW; data["height"]=MapH;
   data["x"]=g.progress.mapX; data["y"]=g.progress.mapY; data["type"]=roomTypeName(g.room.type);
   data["doors"]=g.room.doors; data["heroX"]=int(g.hero.x/TileSize); data["heroY"]=int(g.hero.y/TileSize);
+  data["companion"]=g.room.foundCompanion;
+  data["companionX"]=int(g.room.companionX/TileSize); data["companionY"]=int(g.room.companionY/TileSize);
   data["chest"]=g.room.hasChest&&!g.room.chestOpen; data["chestX"]=int(g.room.chestX/TileSize); data["chestY"]=int(g.room.chestY/TileSize);
   JsonArray enemies=data["enemies"].to<JsonArray>();
   for(int i=0;i<g.room.enemyCount;i++) if(g.room.enemies[i].alive) {

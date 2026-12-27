@@ -21,9 +21,11 @@ void Game::begin(const Progress& p) {
 }
 void Game::restartRoom(uint8_t entrance) {
  room=generateRoom(progress.seed,progress.mapX,progress.mapY,progress.level);
+ room.foundCompanion=findCompanion(progress);
  if(progress.mapY==0) {
   if(progress.spineFlags&1) for(int i=0;i<room.enemyCount;i++) room.enemies[i].alive=false;
   if(progress.spineFlags&2) room.chestOpen=true;
+  if(progress.spineFlags&4) room.foundCompanion=0;
  }
  if(!entrance) entrance=progress.mapY<0?South:progress.mapY>0?North:West;
  hero.x=entrance==West?center(1):entrance==East?center(18):center(10);
@@ -41,7 +43,7 @@ void Game::enterDoor(uint8_t d) {
  if(progress.mapY==0) {
   if(d==East) { progress.mapX++; progress.branchMask=0; progress.spineFlags=0; }
   else if(d==North||d==South) {
-   progress.spineFlags=1u|(room.chestOpen?2u:0u);
+   progress.spineFlags=(progress.spineFlags&4u)|1u|(room.chestOpen?2u:0u);
    progress.branchMask|=d; progress.mapY=d==North?-1:1;
   }
  } else progress.mapY=0;
@@ -86,7 +88,16 @@ void Game::tick(float dt) {
  }
  bool hasSpace=canAwardGear(progress,progress.room+1);
  uint8_t exit=0;
- if(!fighting && room.hasChest && !room.chestOpen && hasSpace) {
+ if(!fighting && room.foundCompanion) {
+  tx=room.companionX; ty=room.companionY;
+  if(distance(hero.x,hero.y,tx,ty)<9) {
+   if(rescueCompanion(progress,room.foundCompanion)) {
+    if(progress.mapY==0) progress.spineFlags|=4u;
+    checkpoint=true;
+   }
+   room.foundCompanion=0;
+  }
+ } else if(!fighting && room.hasChest && !room.chestOpen && hasSpace) {
   tx=room.chestX;ty=room.chestY;
   if(distance(hero.x,hero.y,tx,ty)<10 && awardGear(progress,progress.room+1)) {
    room.chestOpen=true; progress.gold+=room.type==RoomType::Treasure?24:12;

@@ -115,6 +115,16 @@ void Renderer::draw(const Game& g,float t,bool info) {
  auto &s=*frame; auto p=palettes[unsigned(g.room.biome)]; s.fillSprite(p.bg);
  for(int y=0;y<MapH;y++) for(int x=0;x<MapW;x++) drawTile(s,g,p,x,y,t);
  for(uint8_t d:{uint8_t(West),uint8_t(East),uint8_t(North),uint8_t(South)}) if(g.room.doors&d) doorArt(s,d,p);
+ if(g.room.foundCompanion) {
+  int x=int(g.room.companionX),y=Top+int(g.room.companionY);
+  int bob=int(std::sin(t*5)*2);
+  uint16_t c=g.room.foundCompanion==1?0x7FEA:g.room.foundCompanion==2?0xF986:0xFE20;
+  s.drawCircle(x,y,10,0xFE20); s.fillEllipse(x,y+5,7,3,0x1084);
+  s.fillCircle(x,y-1+bob,6,c); s.fillTriangle(x-5,y-4+bob,x-3,y-9+bob,x,y-4+bob,c);
+  s.fillTriangle(x+1,y-4+bob,x+5,y-9+bob,x+6,y-3+bob,c);
+  s.drawPixel(x-2,y-2+bob,0x2106);s.drawPixel(x+2,y-2+bob,0x2106);
+  s.drawPixel(x+10,y-9+bob,0xFFFF);
+ }
  // Sort actors by their floor position for consistent overlap.
  struct Actor {float y;int id;}; Actor actors[5]; int count=0;
  if(g.room.hasChest) actors[count++]={g.room.chestY,-2};

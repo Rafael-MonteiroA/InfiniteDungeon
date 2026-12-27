@@ -18,13 +18,15 @@ Em uma jornada nova, o Companion abre a criação de personagem. Escolha guerrei
 
 O guerreiro tem resistência e fúria com pouca vida. O assassino ataca mais rápido e ganha dano a cada terceiro golpe. O mago ataca à distância e lança uma flecha glacial a cada quarto golpe.
 
-Em Visão geral, escolha um companheiro de cura, dano ou coleta. Em Inventário, abaixo dos equipamentos, há três espaços de relíquias. Cada sala de chefe tem 5% de chance de gerar um chefe especial mais forte, que garante uma relíquia. As oito raridades usam a escala existente. Em cada família, apenas a relíquia equipada mais rara fornece seu bônus.
+Na versão 0.9.2, cada sala tem 0,1% de chance de esconder um companheiro enquanto houver criaturas não recrutadas. O herói derrota os inimigos e se aproxima da criatura para recrutá-la automaticamente. O primeiro companheiro recrutado é equipado. Em Companheiros, escolha entre os recrutados e veja seus retratos em pixel art. O companheiro equipado em saves anteriores é preservado como recrutado.
+
+Em Inventário, abaixo dos equipamentos, há três espaços de relíquias. Cada sala de chefe tem 5% de chance de gerar um chefe especial mais forte, que garante uma relíquia. As oito raridades usam a escala existente. Em cada família, apenas a relíquia equipada mais rara fornece seu bônus.
 
 Salas sem chefe têm 5% de chance de conter uma única criatura elite. Ela concede uma essência ao morrer. Em Mercado e forja, a fusão consome três peças não equipadas do mesmo tipo e raridade e uma essência, criando uma peça da raridade seguinte. Novas receitas e itens específicos ficam para uma etapa futura.
 
 Armas de raridade lendária ou superior podem ter roubo de vida ou efeito de gelo. O efeito aparece no cartão da arma.
 
-O save 9 migra os formatos 1 a 8. A escolha de classe é validada pelo firmware.
+O save 10 migra os formatos 1 a 9. A escolha de classe e a seleção de companheiros recrutados são validadas pelo firmware.
 
 ## Firmware
 Instale PlatformIO. Na raiz execute `pio run -d firmware`. Para gravar na placa confirmada T-Display S3 padrão, execute `pio run -d firmware -t upload --upload-port COM5`, substituindo a porta pela real. Feche a conexão do Companion antes de gravar. A gravação substitui o firmware. Evite apagar toda a flash se quiser preservar o progresso.
@@ -59,4 +61,4 @@ Para testar a migração de saves em memória, compile também:
 ```
 g++ -std=c++17 -Itests/fakes -Ifirmware/include -Ifirmware/src tests/save.cpp firmware/src/SaveManager.cpp -o save-test
 ```
-O teste usa uma implementação em memória de Preferences e verifica a migração dos formatos 1 a 8 e o ciclo de gravação e leitura do formato 9. O arquivo tests/adventure.cpp cobre classes, relíquias, fusão e distribuição dos encontros.
+O teste usa uma implementação em memória de Preferences e verifica a migração dos formatos 1 a 9 e o ciclo de gravação e leitura do formato 10. O arquivo tests/adventure.cpp cobre classes, companheiros, relíquias, fusão e distribuição dos encontros.

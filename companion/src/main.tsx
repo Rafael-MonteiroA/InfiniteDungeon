@@ -11,7 +11,7 @@ import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems'
 import './style.css';
 import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
 type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
 const pages=[
@@ -114,7 +114,7 @@ function App(){
  <div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
  <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
  </div>
- <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} supported={adventureSupported} onAction={action}/></div>
+ <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} owned={status.companionOwned||0} found={status.foundCompanion||0} supported={adventureSupported&&status.companionOwned!==undefined} onAction={action}/></div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
  <div hidden={page!=='inventory'}>{inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
  {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}

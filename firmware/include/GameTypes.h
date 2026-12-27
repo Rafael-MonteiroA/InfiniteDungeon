@@ -28,6 +28,7 @@ struct Progress {
  Gear gear[GearCapacity]{}; uint32_t equipped[GearSlots]{}, nextGearId=1, skillMask=0, appearance=0;
  uint32_t mapX=0; int32_t mapY=0; uint32_t branchMask=0,spineFlags=0;
  uint32_t bestFloor=1,bossKills=0; Gear pendingBossLoot{};
+ Gear queuedBossLoot[7]{};
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

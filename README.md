@@ -9,9 +9,9 @@ As salas têm paredes, pilares, armadilhas e cinco biomas. Há salas normais, de
 ## Expedições
 A fase avança pela rota principal. Cada décima fase contém um chefe. Após vencê-lo, o próximo capítulo muda o cenário, os padrões de sala e os inimigos. A vida e o dano dos inimigos crescem gradualmente com a fase e consideram parte do nível do herói. Há cura ao entrar no chefe e ao alcançar salas de descanso.
 
-Ao cair, o herói retorna à fase 1 com nível, XP, ouro, habilidades, equipamentos e poções restantes. O recorde fica salvo. Chefes concedem uma peça épica ou superior. As chances são 53% épico, 35% lendário, 10% mítico, 1,9% secreto e 0,1% cósmico. Se o inventário estiver cheio, a recompensa fica guardada até liberar um espaço.
+Ao cair, o herói retorna à fase 1 com nível, XP, ouro, habilidades, equipamentos e poções restantes. O recorde fica salvo. Chefes concedem uma peça épica ou superior. As chances são 53% épico, 35% lendário, 10% mítico, 1,9% secreto e 0,1% cósmico. Com o inventário cheio, até oito recompensas ficam na reserva e a expedição continua. Excedentes são convertidos em ouro. Ao liberar espaço, as recompensas são recolhidas automaticamente.
 
-O botão **Apagar personagem** na seção Jornada inicia uma nova jornada após digitar APAGAR. Essa ação remove o progresso anterior. O formato de save 6 migra os formatos 1 a 5.
+O botão **Apagar personagem** na seção Jornada inicia uma nova jornada após digitar APAGAR. Essa ação remove o progresso anterior. O formato de save 7 migra os formatos 1 a 6.
 
 ## Firmware
 Instale PlatformIO. Na raiz execute `pio run -d firmware`. Para gravar na placa confirmada T-Display S3 padrão, execute `pio run -d firmware -t upload --upload-port COM5`, substituindo a porta pela real. Feche a conexão do Companion antes de gravar. A gravação substitui o firmware. Evite apagar toda a flash se quiser preservar o progresso.

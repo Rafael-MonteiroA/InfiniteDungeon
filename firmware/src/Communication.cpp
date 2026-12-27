@@ -29,7 +29,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.8.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.8.1"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
@@ -96,6 +96,8 @@ void Communication::respond(Game& g,const char* line) {
    const auto &item=g.progress.pendingBossLoot; JsonObject row=data["pendingBossLoot"].to<JsonObject>();
    row["id"]=item.id; row["kind"]=item.kind; row["name"]=gearName(item.kind);
    row["rarity"]=rarityName(item.rarity); row["power"]=item.power; row["equipped"]=false;
+   unsigned count=1; for(const auto &queued:g.progress.queuedBossLoot) if(queued.id) count++;
+   data["pendingBossCount"]=count;
   }
   JsonArray items=data["items"].to<JsonArray>();
   for(const auto &item:g.progress.gear) if(item.id) {

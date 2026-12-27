@@ -11,7 +11,7 @@ import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
 type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
-type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear};
+type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number};
 const pages=[
  {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
  {id:'map',label:'Mapa',icon:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15'},
@@ -76,7 +76,7 @@ function App(){
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
  </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(active?'live':'')}>{active?'● Online':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
- {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensa de chefe aguardando espaço.</b><span>Descarte um item do inventário para recolher a recompensa e continuar.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
+ {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
  {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
  {status&&<>
  <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>

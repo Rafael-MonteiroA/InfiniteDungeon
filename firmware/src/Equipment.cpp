@@ -11,18 +11,31 @@ const char* rarityName(uint32_t r) {
  return r<8?names[r]:"Unknown";
 }
 bool claimBossLoot(Progress& p) {
- if(!p.pendingBossLoot.id) return false;
- for(auto &g:p.gear) if(!g.id) { g=p.pendingBossLoot; p.pendingBossLoot={}; return true; }
- return false;
+ bool changed=false;
+ while(p.pendingBossLoot.id) {
+  Gear* slot=nullptr; for(auto &g:p.gear) if(!g.id) {slot=&g;break;}
+  if(!slot) break;
+  *slot=p.pendingBossLoot; p.pendingBossLoot={}; changed=true;
+  for(auto &queued:p.queuedBossLoot) if(queued.id) {
+   p.pendingBossLoot=queued; queued={}; break;
+  }
+ }
+ return changed;
 }
 bool awardBossLoot(Progress& p,uint32_t floor) {
- if(p.pendingBossLoot.id) return false;
  uint32_t v=p.seed^(floor*2654435761u)^(p.deaths*2246822519u)^(p.bossKills*3266489917u);
  v^=v>>16; v*=0x7feb352du; v^=v>>15; v*=0x846ca68bu; v^=v>>16;
  uint32_t roll=v%10000;
  // Boss drops: 0.1% cosmic, 1.9% secret, 10% mythic, 35% legendary, 53% epic.
  uint32_t rarity=roll<10?7:roll<200?6:roll<1200?5:roll<4700?4:3;
- p.pendingBossLoot={p.nextGearId++,(v>>12)%GearSlots,rarity,rarity+1};
+ Gear reward={p.nextGearId++,(v>>12)%GearSlots,rarity,rarity+1};
+ if(!p.pendingBossLoot.id) p.pendingBossLoot=reward;
+ else {
+  bool stored=false;
+  for(auto &queued:p.queuedBossLoot) if(!queued.id) {queued=reward;stored=true;break;}
+  // Keep the expedition moving even if all eight reserve slots are occupied.
+  if(!stored) {p.gold+=50+rarity*25;return true;}
+ }
  claimBossLoot(p);
  return true;
 }

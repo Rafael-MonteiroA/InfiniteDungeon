@@ -92,7 +92,6 @@ void Game::tick(float dt) {
    mood=Mood::Loot;
   }
  } else if(!fighting) {
-  if(room.type==RoomType::Boss && progress.pendingBossLoot.id) return;
   if(requestedDoor && (room.doors&requestedDoor)) exit=requestedDoor;
   else if(progress.mapY<0) exit=South;
   else if(progress.mapY>0) exit=North;

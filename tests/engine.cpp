@@ -33,6 +33,10 @@ int main() {
  Progress full; for(int i=0;i<GearCapacity;i++) assert(awardGear(full,i+1));
  assert(awardBossLoot(full,10) && full.pendingBossLoot.id && full.pendingBossLoot.rarity>=3);
  assert(!claimBossLoot(full)); assert(discardGear(full,full.gear[0].id)); assert(claimBossLoot(full) && !full.pendingBossLoot.id);
+ Progress reserve; for(int i=0;i<GearCapacity;i++) assert(awardGear(reserve,i+1));
+ for(int i=0;i<8;i++) assert(awardBossLoot(reserve,10*(i+1)));
+ auto goldBefore=reserve.gold; assert(awardBossLoot(reserve,90) && reserve.gold>goldBefore);
+ assert(discardGear(reserve,reserve.gear[0].id)); assert(claimBossLoot(reserve) && reserve.pendingBossLoot.id);
  unsigned cosmic=0,secret=0,mythic=0,legendary=0;
  for(unsigned i=1;i<=100000;i++) {
   Progress drop; drop.seed=i; assert(awardBossLoot(drop,10));

@@ -1,6 +1,7 @@
 #include <TFT_eSPI.h>
 #include "Renderer.h"
 #include "Skills.h"
+#include "HeroSprite.h"
 #include <algorithm>
 #include <cmath>
 namespace dungeon {
@@ -72,18 +73,16 @@ void Renderer::draw(const Game& g,float t,bool info) {
    if(e.kind==Kind::King) s.fillRect(x-6,101,12,4,gold);
   }
   s.fillRect(x-10,98,20,2,ink); s.fillRect(x-10,98,int(20*e.hp/e.maxHp),2,0xE986);
+  if(e.windup>0) {
+   s.fillTriangle(x-4,95,x+4,95,x,88,0xF9A0);
+   s.drawFastVLine(x,91,2,ink);
+  }
+  if(e.hitFlash>0) {
+   s.drawLine(x-8,108,x+8,116,gold); s.drawLine(x-6,118,x+7,106,0xFFFF);
+   s.setTextColor(gold); s.drawNumber(int(e.lastDamage),x-6,83-int(e.hitFlash*12));
+  }
  }
- int x=int(g.hero.x)-cam, y=int(g.hero.y), stride=g.paused?0:int(t*9)%2;
- uint16_t cape=0xA946;
- s.fillTriangle(x-4,y-14,x+5,y-15,x-5,y-3,cape);
- s.fillRect(x+1,y-20,9,8,steel); s.fillRect(x+7,y-17,4,3,ink);
- s.fillRect(x+1,y-12,9,8,0x3D9F);
- int step=(!g.paused && g.hero.grounded && g.mood!=Mood::Attack)?stride:0;
- s.fillRect(x+1-step*2,y-4,3,4,steel);
- s.fillRect(x+7+step*2,y-4,3,4,steel);
- if(g.mood==Mood::Attack) s.drawLine(x+10,y-12,x+23,y-20,0xFFFF);
- else s.drawLine(x+11,y-8,x+15,y-20,steel);
- if(g.hero.hurt>0) s.drawRect(x-2,y-22,16,23,0xF800);
+ drawHero(s,g.hero,g.progress,g.mood,int(g.hero.x)-cam,int(g.hero.y),t,g.paused);
  s.fillRect(0,0,320,20,ink); s.fillRect(5,6,63,8,stone);
  s.fillRect(5,6,int(63*std::max(0.f,g.hero.hp)/g.hero.maxHp),8,0xD923);
  s.setTextColor(0xFFFF,ink); s.setTextSize(1); s.setCursor(74,6);

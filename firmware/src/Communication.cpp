@@ -4,6 +4,7 @@
 #include "Equipment.h"
 #include "SaveManager.h"
 #include "Skills.h"
+#include "Appearance.h"
 #include <cstring>
 namespace dungeon {
 void Communication::poll(Game& g) {
@@ -26,12 +27,21 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.2.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.3.0"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
   data["paused"]=g.paused; data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
+  data["appearance"]=g.progress.appearance;
+  JsonArray looks=data["appearances"].to<JsonArray>();
+  for(unsigned i=0;i<AppearanceCount;i++) {
+   JsonObject row=looks.add<JsonObject>(); row["id"]=i; row["name"]=appearanceName(i);
+   row["requirement"]=appearanceRequirement(i); row["unlocked"]=appearanceUnlocked(g.progress,i);
+  }
+ } else if(!strcmp(type,"SET_APPEARANCE")) {
+  if(!selectAppearance(g.progress,req["payload"]["id"]|99u)) { ok=false; out["error"]="appearance_locked"; }
+  else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_SKILLS")) {
   data["points"]=availablePoints(g.progress);
   JsonArray skills=data["skills"].to<JsonArray>();

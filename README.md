@@ -17,8 +17,10 @@ Equipamentos são encontrados em baús e podem ser equipados no Companion. Armas
 
 A cada 16 salas o bioma muda entre cripta, caverna, castelo, inferno e masmorra congelada. Cada nível concede um ponto de habilidade. O Companion permite desbloquear habilidades respeitando nível e pré-requisitos.
 
+O Companion mostra itens em pixel art, compara bônus e exibe os equipamentos no retrato. Aparências de capa são desbloqueadas por nível, profundidade e vitórias. O bestiário e as conquistas ficam na seção Jornada.
+
 ## Testes do motor
-Com um compilador C++17, na raiz execute `g++ -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp -o engine-test` e execute engine-test. Os testes não substituem verificação em hardware.
+Com um compilador C++17, na raiz execute `g++ -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp firmware/src/Skills.cpp firmware/src/Appearance.cpp -o engine-test` e execute engine-test. Os testes não substituem verificação em hardware.
 
 ## Limitações
 O salvamento restaura o início da última sala concluída e mantém duas cópias com checksum em NVS. O jogo não precisa do PC. A taxa de 30 FPS é uma meta ainda não medida na placa. Wi-Fi, equipamentos, árvore de habilidades e economia de compras estão no roteiro.

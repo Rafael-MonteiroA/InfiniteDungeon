@@ -4,6 +4,7 @@
 #include "Equipment.h"
 #include "Skills.h"
 #include "Combat.h"
+#include "Appearance.h"
 #include <cassert>
 #include <cstdio>
 using namespace dungeon;
@@ -19,6 +20,10 @@ int main() {
  assert(availablePoints(skills)==3 && !unlockSkill(skills,1));
  assert(unlockSkill(skills,0) && unlockSkill(skills,1));
  assert(!unlockSkill(skills,1) && availablePoints(skills)==1);
+ Progress looks; assert(appearanceUnlocked(looks,0) && !selectAppearance(looks,1));
+ looks.level=5; assert(selectAppearance(looks,1) && looks.appearance==1);
+ looks.room=64; looks.kills=50; assert(appearanceUnlocked(looks,2) && appearanceUnlocked(looks,3));
+ assert(!selectAppearance(looks,99));
  assert(generateRoom(42,16).biome==Biome::Cavern);
  assert(generateRoom(42,64).biome==Biome::Frozen);
  assert(generateRoom(42,80).biome==Biome::Crypt);
@@ -29,7 +34,9 @@ int main() {
  fight.enemies[0]={24,24,100,100,0,0,Kind::Skeleton,true};
  Progress combat; combat.skillMask=(1u<<1)|(1u<<2); Mood mood=Mood::Explore;
  stepCombat(fighter,fight,combat,Tick,mood);
- assert(fight.enemies[0].hp==82 && fighter.hp==97);
+ assert(fight.enemies[0].hp==82 && fighter.hp==100 && fight.enemies[0].windup>0);
+ fight.enemies[0].windup=Tick/2; stepCombat(fighter,fight,combat,Tick,mood);
+ assert(fighter.hp==96.5f && fighter.hurt>0);
  Room a=generateRoom(42,3), b=generateRoom(42,3);
  assert(a.blockCount==b.blockCount && a.blocks[0].x==b.blocks[0].x);
  assert(generateRoom(42,7).enemies[0].kind==Kind::King);

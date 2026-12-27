@@ -7,6 +7,7 @@ Comandos implementados:
 - GET_INVENTORY retorna a contagem de poções e a lista items com id, kind, name, rarity, power e equipped.
 - EQUIP_ITEM recebe payload.id. UNEQUIP_ITEM recebe payload.slot de 0 a 4. DISCARD_ITEM recebe payload.id e recusa itens equipados.
 - GET_SKILLS retorna points e skills com id, name, description, level, prerequisite e unlocked. UNLOCK_SKILL recebe payload.id e valida requisitos no dispositivo.
+- GET_STATUS inclui appearance e appearances com requisitos e disponibilidade. SET_APPEARANCE recebe payload.id e valida o desbloqueio.
 - PAUSE_GAME e RESUME_GAME alteram a simulação.
 - SET_BEHAVIOR recebe payload.profile de 0 a 3, na ordem agressivo, defensivo, tesouros, explorador.
 

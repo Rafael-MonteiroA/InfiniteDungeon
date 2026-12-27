@@ -1,8 +1,11 @@
 import React,{useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
+import {Gallery,FieldGuide} from './Gallery';
+import {HeroArt} from './PixelArt';
 import './style.css';
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string};
+type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,appearance?:number,appearances?:Appearance[]};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
 type Inventory={potions:number,items:Gear[]};
 type Skill={id:number,name:string,description:string,level:number,prerequisite:number,unlocked:boolean};
@@ -36,11 +39,13 @@ function App(){
  <div className="stats"><b>{status.gold}<small>Ouro</small></b><b>{status.kills}<small>Vitórias</small></b><b>{status.deaths}<small>Derrotas</small></b><b>{status.potions}<small>Poções</small></b></div></section>
  <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p><div className="row"><button onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
  <select value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
- {inventory&&<section><h2>Equipamentos</h2><p>{inventory.items.length} / 12 itens</p>
- {inventory.items.map(item=><div className="row gear" key={item.id}><span>{['Arma','Elmo','Armadura','Botas','Acessório'][item.kind]} · {item.rarity} · Poder {item.power}</span>
- <button onClick={()=>void (item.equipped?action('UNEQUIP_ITEM',{slot:item.kind}):action('EQUIP_ITEM',{id:item.id}))}>{item.equipped?'Remover':'Equipar'}</button>
- {!item.equipped&&<button onClick={()=>{if(window.confirm('Descartar este item permanentemente?'))void action('DISCARD_ITEM',{id:item.id});}}>Descartar</button>}</div>)}
- {!inventory.items.length&&<p>Encontre equipamentos nos baús.</p>}</section>}
+ {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
+ onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>void action('DISCARD_ITEM',{id})}/>}
+ {status.appearances&&<section><h2>Aparências</h2><div className="appearance-grid">
+ {status.appearances.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} equippedKinds={[0,1,2,3]}/>
+ <b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
+ </div></section>}
+ <FieldGuide level={status.level} room={status.room} kills={status.kills}/>
  {skills&&<section><h2>Habilidades</h2><p>Pontos disponíveis · {skills.points}</p>
  {skills.skills.map(s=><div className="row gear" key={s.id}><span><b>{s.name}</b> · {s.description} · Nível {s.level}</span>
  <button disabled={s.unlocked||!skills.points||status.level<s.level||(s.prerequisite>=0&&!skills.skills[s.prerequisite].unlocked)} onClick={()=>void action('UNLOCK_SKILL',{id:s.id})}>{s.unlocked?'Desbloqueada':'Desbloquear'}</button></div>)}</section>}</>}

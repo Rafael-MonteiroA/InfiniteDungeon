@@ -17,7 +17,7 @@ Room generateRoom(uint32_t seed,uint32_t index) {
   auto biome=static_cast<unsigned>(room.biome);
   Kind k=boss?Kind::King:static_cast<Kind>(weights[biome][randomStep(r)%4]);
   float hp=k==Kind::King?160:k==Kind::Skeleton?38:k==Kind::Bat?24:30;
-  hp+=float(index/4)*3;
+  hp=(hp+float(index/4)*3)*1.15f;
   float x=boss?350:215+i*175+randomStep(r)%15;
   room.enemies[i]={x,x,hp,hp,0.8f,0,k,true};
  }

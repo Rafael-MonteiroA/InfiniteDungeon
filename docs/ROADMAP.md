@@ -1,4 +1,12 @@
 # Roteiro
+## Versão 0.3 — Awakening
+- [x] Inventário ilustrado com filtros, comparação e retrato equipado.
+- [x] Sprite do herói, efeitos de impacto e avisos de ataques.
+- [x] Ajuste inicial de vida e dano dos inimigos.
+- [x] Conquistas, bestiário e aparências desbloqueáveis.
+- [ ] Testar visualmente a versão 0.3 na LilyGO e ajustar o equilíbrio com medições reais.
+- [ ] Expandir caminhos alternativos e ataques especiais dos chefes.
+
 ## Marco 1 — protótipo
 - [x] Motor modular, geração determinística e física.
 - [x] Combate, baús, poções, níveis e chefe.

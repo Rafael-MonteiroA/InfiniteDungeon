@@ -1,0 +1,42 @@
+import React,{useState} from 'react';
+import {PixelArt,HeroArt,rarityColor} from './PixelArt';
+type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
+type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>void};
+const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
+const art=['weapon','helmet','armor','boots','accessory'];
+const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico'};
+function bonus(g:Gear){return g.power*(g.kind===0||g.kind===3?2:1);}
+function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
+export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){
+ const [filter,setFilter]=useState('all');
+ const equipped=items.filter(i=>i.equipped);
+ const shown=items.filter(i=>filter==='all'||filter==='equipped'&&i.equipped||i.rarity===filter);
+ return <section className="gallery"><div className="eyebrow">ARSENAL</div><h2>Herói e equipamentos</h2>
+ <div className="loadout"><div className="portrait"><HeroArt appearance={appearance} equippedKinds={equipped.map(i=>i.kind)}/><small>HERÓI</small></div>
+ <div className="slots">{kinds.map((name,k)=>{const item=equipped.find(i=>i.kind===k);return <div className="slot" key={k}>
+ <PixelArt kind={art[k]} rarity={item?.rarity} size={38}/><span><b>{name}</b><small>{item?'+​'+bonus(item)+' '+stat(k):'Vazio'}</small></span>
+ {item&&<button onClick={()=>onRemove(k)}>Remover</button>}</div>})}</div></div>
+ <div className="gallery-head"><div><h3>Inventário</h3><small>{items.length} / 12 espaços</small></div>
+ <select aria-label="Filtrar inventário" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos os itens</option><option value="equipped">Equipados</option>
+ {Object.entries(rarityNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
+ <div className="item-grid">{shown.map(item=>{const current=equipped.find(i=>i.kind===item.kind);
+ const delta=bonus(item)-(current?bonus(current):0);
+ return <article className="item-card" key={item.id} style={{'--rarity':rarityColor(item.rarity)} as React.CSSProperties}>
+ <div className="item-image"><PixelArt kind={art[item.kind]} rarity={item.rarity} size={80}/></div>
+ <small>{rarityNames[item.rarity]||item.rarity}</small><h3>{kinds[item.kind]}</h3>
+ <strong>+{bonus(item)} {stat(item.kind)}</strong>
+ <p className={delta>=0?'gain':'loss'}>{item.equipped?'Equipado':current?(delta>0?'+':'')+delta+' '+stat(item.kind)+' vs. atual':'Slot livre'}</p>
+ <div className="row"><button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>
+ {!item.equipped&&<button className="subtle" onClick={()=>{if(window.confirm('Descartar este item permanentemente?'))onDiscard(item.id);}}>Descartar</button>}</div>
+ </article>})}</div>
+ {!shown.length&&<p>{items.length?'Nenhum item neste filtro.':'Encontre equipamentos nos baús durante a exploração.'}</p>}
+ </section>;
+}
+export function FieldGuide({level,room,kills}:{level:number,room:number,kills:number}){
+ const achievements=[['Primeiro combate','Derrote 1 inimigo',kills>=1],['Explorador','Alcance a sala 10',room>=10],['Veterano','Alcance o nível 5',level>=5],['Além da cripta','Alcance a sala 17',room>=17],['Caçador','Derrote 50 inimigos',kills>=50]] as const;
+ return <section><h2>Jornada</h2><h3>Conquistas</h3><div className="achievement-grid">
+ {achievements.map(([name,desc,done])=><div className={'achievement '+(done?'earned':'')} key={name}><b>{done?'◆':'◇'} {name}</b><small>{desc}</small></div>)}</div>
+ <h3>Bestiário</h3><div className="bestiary">
+ {([['skull','Esqueleto'],['bat','Morcego'],['slime','Slime'],['skull','Rei Esqueleto']] as const).map(([art,name],i)=><div key={name} className="beast"><PixelArt kind={art} rarity={i===3?'Epic':'Common'} size={52}/><span>{name}</span></div>)}
+ </div></section>;
+}

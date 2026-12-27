@@ -2,6 +2,7 @@
 #include "WorldGenerator.h"
 #include "Physics.h"
 #include "Combat.h"
+#include "Equipment.h"
 #include <cmath>
 namespace dungeon {
 void Game::begin(const Progress& p) {
@@ -23,12 +24,12 @@ void Game::tick(float dt) {
   const auto &e=room.enemies[i];
   if(e.alive && std::abs(e.x-(hero.x+6))<19 && std::abs(hero.y-Floor)<24) near=true;
  }
- float speed=profile==Profile::Defensive?Speed*0.8f:Speed;
+ float speed=(profile==Profile::Defensive?Speed*0.8f:Speed)+gearBonus(progress,GearKind::Boots)*2;
  bool jump=obstacleAhead(hero,room);
  if(jump) mood=Mood::Jump;
  stepPhysics(hero,room,dt,near?0:speed,jump && !near);
  stepCombat(hero,room,progress,dt,mood);
- if(!room.chestOpen && hero.x+12>=room.chestX) {
+ if(!room.chestOpen && hero.x+12>=room.chestX && awardGear(progress,progress.room+1)) {
   room.chestOpen=true; progress.gold+=12; progress.potions++; mood=Mood::Loot;
  }
  if(hero.x>=RoomWidth-14) {

@@ -13,7 +13,10 @@ static bool info=false;
 void setup() {
  Serial.begin(115200); input.begin();
  Progress p; loadProgress(p); game.begin(p);
- renderer.begin();
+ if(!renderer.begin()) {
+  Serial.println("Display framebuffer allocation failed");
+  while(true) delay(1000);
+ }
 }
 void loop() {
  static uint32_t last=micros(), renderAt=0;
@@ -27,6 +30,6 @@ void loop() {
   game.tick(Tick); accumulator-=Tick;
   if(game.checkpoint) saveProgress(game.progress);
  }
- if(now-renderAt>=33333) { renderAt=now; renderer.draw(game,elapsed); }
+ if(now-renderAt>=33333) { renderAt=now; renderer.draw(game,elapsed,info); }
  yield();
 }

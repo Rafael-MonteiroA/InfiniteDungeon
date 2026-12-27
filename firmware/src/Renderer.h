@@ -6,6 +6,6 @@ namespace dungeon {
 class Renderer {
  TFT_eSPI* lcd; TFT_eSprite* frame;
 public:
- Renderer(); bool begin(); void draw(const Game&,float time);
+ Renderer(); bool begin(); void draw(const Game&,float time,bool info);
 };
 }

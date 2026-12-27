@@ -13,8 +13,10 @@ Instale PlatformIO e execute `pio run -d firmware` na raiz. Para gravar na placa
 ## Desktop
 Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em companion, execute npm install e npm run tauri dev. O aplicativo usa portas seriais reais. Feche outros monitores seriais antes de conectar.
 
+Equipamentos são encontrados em baús e podem ser equipados no Companion. Armas e acessórios aumentam o dano, armaduras e elmos reduzem dano e botas aumentam a velocidade. O inventário comporta 12 itens. O descarte exige confirmação e não remove itens equipados.
+
 ## Testes do motor
-Com um compilador C++17, na raiz execute `g++ -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp -o engine-test` e execute engine-test. Os testes não substituem verificação em hardware.
+Com um compilador C++17, na raiz execute `g++ -std=c++17 -Ifirmware/include -Ifirmware/src tests/engine.cpp firmware/src/Game.cpp firmware/src/WorldGenerator.cpp firmware/src/Physics.cpp firmware/src/Combat.cpp firmware/src/Equipment.cpp -o engine-test` e execute engine-test. Os testes não substituem verificação em hardware.
 
 ## Limitações
 O salvamento restaura o início da última sala concluída e mantém duas cópias com checksum em NVS. O jogo não precisa do PC. A taxa de 30 FPS é uma meta ainda não medida na placa. Wi-Fi, equipamentos, árvore de habilidades e economia de compras estão no roteiro.

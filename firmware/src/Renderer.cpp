@@ -11,7 +11,7 @@ bool Renderer::begin() {
  lcd->init(); lcd->setRotation(1); pinMode(38,OUTPUT); digitalWrite(38,HIGH);
  frame->setColorDepth(16); return frame->createSprite(320,170)!=nullptr;
 }
-void Renderer::draw(const Game& g,float t) {
+void Renderer::draw(const Game& g,float t,bool info) {
  auto &s=*frame;
  const uint16_t ink=0x1086, far=0x212D, stone=0x424D, edge=0x6B17, gold=0xFE20, steel=0x9E9F;
  s.fillSprite(ink);
@@ -61,17 +61,26 @@ void Renderer::draw(const Game& g,float t) {
  uint16_t cape=0xA946;
  s.fillTriangle(x-4,y-14,x+5,y-15,x-5,y-3,cape);
  s.fillRect(x+1,y-20,9,8,steel); s.fillRect(x+7,y-17,4,3,ink);
- s.fillRect(x+1,y-12,9,8,0x3D9F); s.fillRect(x+1,y-4,3,4,steel);
- s.fillRect(x+7,y-4,3,4,steel);
+ s.fillRect(x+1,y-12,9,8,0x3D9F);
+ int step=(!g.paused && g.hero.grounded && g.mood!=Mood::Attack)?stride:0;
+ s.fillRect(x+1-step*2,y-4,3,4,steel);
+ s.fillRect(x+7+step*2,y-4,3,4,steel);
  if(g.mood==Mood::Attack) s.drawLine(x+10,y-12,x+23,y-20,0xFFFF);
  else s.drawLine(x+11,y-8,x+15,y-20,steel);
  if(g.hero.hurt>0) s.drawRect(x-2,y-22,16,23,0xF800);
- (void)stride;
  s.fillRect(0,0,320,20,ink); s.fillRect(5,6,63,8,stone);
  s.fillRect(5,6,int(63*std::max(0.f,g.hero.hp)/g.hero.maxHp),8,0xD923);
  s.setTextColor(0xFFFF,ink); s.setTextSize(1); s.setCursor(74,6);
  s.printf("LV%lu  ROOM %lu  %s",(unsigned long)g.progress.level,(unsigned long)g.progress.room,g.paused?"PAUSE":g.moodName());
  s.fillRect(0,166,int(320.f*g.progress.xp/(g.progress.level*40)),3,gold);
+ if(info) {
+  s.fillRoundRect(48,35,224,92,5,ink); s.drawRoundRect(48,35,224,92,5,gold);
+  s.setTextColor(0xFFFF,ink); s.setCursor(60,47);
+  s.printf("Gold %lu  Potions %lu",(unsigned long)g.progress.gold,(unsigned long)g.progress.potions);
+  s.setCursor(60,65); s.printf("Wins %lu  Deaths %lu",(unsigned long)g.progress.kills,(unsigned long)g.progress.deaths);
+  s.setCursor(60,85); s.printf("XP %lu / %lu",(unsigned long)g.progress.xp,(unsigned long)(g.progress.level*40));
+  s.setCursor(60,105); s.print("BOOT: close info");
+ }
  s.pushSprite(0,0);
 }
 }

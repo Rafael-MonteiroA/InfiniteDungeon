@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include "Communication.h"
+#include "Equipment.h"
+#include "SaveManager.h"
 #include <cstring>
 namespace dungeon {
 void Communication::poll(Game& g) {
@@ -30,6 +32,18 @@ void Communication::respond(Game& g,const char* line) {
   data["paused"]=g.paused; data["state"]=g.moodName(); data["profile"]=int(g.profile);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;
+  JsonArray items=data["items"].to<JsonArray>();
+  for(const auto &item:g.progress.gear) if(item.id) {
+   JsonObject row=items.add<JsonObject>(); row["id"]=item.id; row["kind"]=item.kind;
+   row["name"]=gearName(item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
+   row["equipped"]=item.kind<GearSlots && g.progress.equipped[item.kind]==item.id;
+  }
+ } else if(!strcmp(type,"EQUIP_ITEM") || !strcmp(type,"UNEQUIP_ITEM") || !strcmp(type,"DISCARD_ITEM")) {
+  bool changed=!strcmp(type,"EQUIP_ITEM") ? equipGear(g.progress,req["payload"]["id"]|0u)
+   :!strcmp(type,"DISCARD_ITEM") ? discardGear(g.progress,req["payload"]["id"]|0u)
+   :unequipGear(g.progress,req["payload"]["slot"]|99u);
+  if(!changed) { ok=false; out["error"]="invalid_item"; }
+  else saveProgress(g.progress);
  } else if(!strcmp(type,"PAUSE_GAME")) g.paused=true;
  else if(!strcmp(type,"RESUME_GAME")) g.paused=false;
  else if(!strcmp(type,"SET_BEHAVIOR")) {

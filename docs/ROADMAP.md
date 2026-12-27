@@ -4,10 +4,14 @@
 - [x] Combate, baús, poções, níveis e chefe.
 - [x] Persistência por sala e protocolo USB.
 - [x] Companion inicial com painel e comandos.
+- [x] Compilação PlatformIO e executável Tauri de depuração no Windows.
+- [x] Testes do motor com 20 seeds e testes básicos de equipamentos.
+- [x] Identificação do chip ESP32-S3 e flash de 16 MB na COM5.
 - [ ] Confirmar revisão física, gravar e medir display, botões e FPS.
 - [ ] Validar conexão e recuperação em hardware.
 ## Marco 2 — RPG
-- [ ] Inventário de equipamentos, comparação, slots e atributos.
+- [x] Inventário básico de equipamentos, cinco slots e bônus de atributos.
+- [ ] Comparação detalhada e modificadores de equipamentos.
 - [ ] Habilidades, comércio e economia completa.
 - [ ] Biomas, categorias de sala, armadilhas e caminhos alternativos.
 - [ ] Perfis com prioridades distintas, animações e IA avançadas.

@@ -7,8 +7,10 @@ bool obstacleAhead(const Hero& h,const Room& r) {
   if(gap>=-2 && gap<20 && h.y>b.top+1) return true;
  } return false;
 }
-void stepPhysics(Hero& h,const Room& r,float dt,float velocity,bool jump) {
- if(jump && h.grounded) { h.vy=-JumpSpeed; h.grounded=false; }
+void stepPhysics(Hero& h,const Room& r,float dt,float velocity,bool jump,bool allowDouble) {
+ if(jump && (h.grounded || (allowDouble && h.jumps<2 && h.vy>0))) {
+  h.jumps=h.grounded?1:h.jumps+1; h.vy=-JumpSpeed; h.grounded=false;
+ }
  float nx=std::clamp(h.x+velocity*dt,0.f,RoomWidth-HeroWidth);
  for(int i=0;i<r.blockCount;i++) {
   const auto &b=r.blocks[i];
@@ -25,6 +27,6 @@ void stepPhysics(Hero& h,const Room& r,float dt,float velocity,bool jump) {
    surface=std::min(surface,b.top);
  }
  h.grounded=false;
- if(h.vy>=0 && ny>=surface) { h.y=surface; h.vy=0; h.grounded=true; } else h.y=ny;
+ if(h.vy>=0 && ny>=surface) { h.y=surface; h.vy=0; h.grounded=true; h.jumps=0; } else h.y=ny;
 }
 }

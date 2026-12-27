@@ -2,6 +2,8 @@
 #include "WorldGenerator.h"
 #include "Physics.h"
 #include "Equipment.h"
+#include "Skills.h"
+#include "Combat.h"
 #include <cassert>
 #include <cstdio>
 using namespace dungeon;
@@ -13,6 +15,21 @@ int main() {
  assert(discardGear(gear,item.id)); assert(!equipGear(gear,9999));
  for(int i=0;i<GearCapacity;i++) assert(awardGear(gear,i+2));
  assert(!awardGear(gear,999));
+ Progress skills; assert(!unlockSkill(skills,0)); skills.level=4;
+ assert(availablePoints(skills)==3 && !unlockSkill(skills,1));
+ assert(unlockSkill(skills,0) && unlockSkill(skills,1));
+ assert(!unlockSkill(skills,1) && availablePoints(skills)==1);
+ assert(generateRoom(42,16).biome==Biome::Cavern);
+ assert(generateRoom(42,64).biome==Biome::Frozen);
+ assert(generateRoom(42,80).biome==Biome::Crypt);
+ Hero jumper; jumper.grounded=false; jumper.jumps=1; jumper.vy=20; jumper.y=100;
+ stepPhysics(jumper,generateRoom(1,0),Tick,0,true,true);
+ assert(jumper.jumps==2 && jumper.vy<0);
+ Hero fighter; fighter.swings=2; Room fight; fight.enemyCount=1;
+ fight.enemies[0]={24,24,100,100,0,0,Kind::Skeleton,true};
+ Progress combat; combat.skillMask=(1u<<1)|(1u<<2); Mood mood=Mood::Explore;
+ stepCombat(fighter,fight,combat,Tick,mood);
+ assert(fight.enemies[0].hp==82 && fighter.hp==97);
  Room a=generateRoom(42,3), b=generateRoom(42,3);
  assert(a.blockCount==b.blockCount && a.blocks[0].x==b.blocks[0].x);
  assert(generateRoom(42,7).enemies[0].kind==Kind::King);

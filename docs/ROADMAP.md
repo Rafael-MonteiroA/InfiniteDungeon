@@ -12,8 +12,10 @@
 ## Marco 2 — RPG
 - [x] Inventário básico de equipamentos, cinco slots e bônus de atributos.
 - [ ] Comparação detalhada e modificadores de equipamentos.
-- [ ] Habilidades, comércio e economia completa.
-- [ ] Biomas, categorias de sala, armadilhas e caminhos alternativos.
+- [x] Oito habilidades com requisitos, pontos e efeitos no motor.
+- [x] Cinco biomas com paletas e distribuição de inimigos.
+- [ ] Comércio e economia completa.
+- [ ] Categorias de sala, armadilhas e caminhos alternativos.
 - [ ] Perfis com prioridades distintas, animações e IA avançadas.
 ## Marco 3 — Companion
 - [ ] Telas de inventário, equipamentos, habilidades, mapa e estatísticas.

@@ -1,5 +1,6 @@
 #include <TFT_eSPI.h>
 #include "Renderer.h"
+#include "Skills.h"
 #include <algorithm>
 #include <cmath>
 namespace dungeon {
@@ -13,7 +14,14 @@ bool Renderer::begin() {
 }
 void Renderer::draw(const Game& g,float t,bool info) {
  auto &s=*frame;
- const uint16_t ink=0x1086, far=0x212D, stone=0x424D, edge=0x6B17, gold=0xFE20, steel=0x9E9F;
+ struct Palette { uint16_t ink,far,stone,edge; };
+ static const Palette palettes[]={
+  {0x1086,0x212D,0x424D,0x6B17}, {0x084A,0x124F,0x2B55,0x4C9C},
+  {0x1806,0x322D,0x5A50,0x8B16}, {0x1802,0x3905,0x7108,0xC2C9},
+  {0x084D,0x196F,0x3B76,0x7DDE}
+ };
+ auto palette=palettes[static_cast<unsigned>(g.room.biome)];
+ const uint16_t ink=palette.ink, far=palette.far, stone=palette.stone, edge=palette.edge, gold=0xFE20, steel=0x9E9F;
  s.fillSprite(ink);
  int cam=std::max(0,std::min(240,int(g.hero.x)-105));
  // Layered crypt masonry and distant arches.
@@ -26,7 +34,15 @@ void Renderer::draw(const Game& g,float t,bool info) {
    s.drawFastHLine(x,y,30,far); s.drawFastVLine(x,y,10,far);
   }
  }
+ if(g.room.biome==Biome::Cavern || g.room.biome==Biome::Frozen) {
+  for(int x=-(cam%39)-39;x<320;x+=39) {
+   s.fillTriangle(x,22,x+17,22,x+8,36+(x*x%13),edge);
+  }
+ }
  s.fillRect(0,126,320,44,stone);
+ if(g.room.biome==Biome::Inferno) {
+  for(int x=-(cam%28)-28;x<320;x+=28) s.drawLine(x,149,x+17,155,0xF320);
+ }
  for(int x=-(cam%24)-24;x<320;x+=24) {
   s.fillRect(x,126,22,3,edge); s.drawRect(x,132,24,13,ink);
   s.drawRect(x+10,146,24,13,ink);
@@ -78,8 +94,9 @@ void Renderer::draw(const Game& g,float t,bool info) {
   s.setTextColor(0xFFFF,ink); s.setCursor(60,47);
   s.printf("Gold %lu  Potions %lu",(unsigned long)g.progress.gold,(unsigned long)g.progress.potions);
   s.setCursor(60,65); s.printf("Wins %lu  Deaths %lu",(unsigned long)g.progress.kills,(unsigned long)g.progress.deaths);
-  s.setCursor(60,85); s.printf("XP %lu / %lu",(unsigned long)g.progress.xp,(unsigned long)(g.progress.level*40));
-  s.setCursor(60,105); s.print("BOOT: close info");
+  s.setCursor(60,80); s.printf("XP %lu / %lu",(unsigned long)g.progress.xp,(unsigned long)(g.progress.level*40));
+  s.setCursor(60,94); s.print(biomeName(g.room.biome));
+  s.setCursor(60,111); s.print("BOOT: close info");
  }
  s.pushSprite(0,0);
 }

@@ -1,5 +1,6 @@
 #include "Combat.h"
 #include "Equipment.h"
+#include "Skills.h"
 #include <algorithm>
 #include <cmath>
 namespace dungeon {
@@ -11,7 +12,13 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
   if(std::abs(e.x-(h.x+6))<23 && std::abs(h.y-Floor)<24) {
    mood=Mood::Attack;
    if(h.cooldown<=0) {
-    e.hp-=12+(p.level-1)*2+gearBonus(p,GearKind::Weapon)*2+gearBonus(p,GearKind::Accessory); h.cooldown=0.55f;
+    float damage=12+(p.level-1)*2+gearBonus(p,GearKind::Weapon)*2+gearBonus(p,GearKind::Accessory);
+    h.swings++;
+    if(hasSkill(p,Skill::Power) && h.swings%3==0) damage*=1.5f;
+    uint32_t roll=p.seed^(p.room*2654435761u)^(h.swings*2246822519u);
+    roll^=roll>>16; roll*=3266489917u; roll^=roll>>13;
+    if(hasSkill(p,Skill::Critical) && roll%100<20) damage*=2;
+    e.hp-=damage; h.cooldown=0.55f;
     if(e.hp<=0) {
      e.alive=false; p.kills++; p.gold+=5; p.xp+=15;
      if(e.kind==Kind::King) { p.gold+=40; p.xp+=80; }
@@ -21,7 +28,7 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
    }
    if(e.cooldown<=0) {
     float damage=e.kind==Kind::King?(e.hp<e.maxHp/2?13:9):5;
-    h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet));
+    h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0));
     h.hurt=0.22f; e.cooldown=e.kind==Kind::King?0.9f:1.3f;
    }
   }

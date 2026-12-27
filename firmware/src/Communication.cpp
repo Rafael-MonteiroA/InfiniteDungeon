@@ -7,6 +7,7 @@
 #include "Appearance.h"
 #include "WorldGenerator.h"
 #include "AdventureSystems.h"
+#include "Mining.h"
 #include <cstring>
 #include <esp_system.h>
 namespace dungeon {
@@ -46,6 +47,18 @@ void Communication::respond(Game& g,const char* line) {
  out["type"]="RESPONSE"; out["requestId"]=req["requestId"]|0;
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
+ else if(!strcmp(type,"MINING_STOP")) miningStop();
+ else if(!strcmp(type,"MINING_JOB")) {
+  if(!miningJob(req["payload"]["header"]|"",req["payload"]["target"]|"",req["payload"]["nonce"]|0u)) {
+   ok=false;out["error"]="invalid_mining_job";
+  }
+ }
+ else if(!strcmp(type,"MINING_STATUS")) {
+  miningHeartbeat();
+  data["active"]=miningActive();data["thermalPause"]=miningThermalPause();
+  data["found"]=miningFound();data["nonce"]=miningNonce();data["nextNonce"]=miningNextNonce();
+  data["hashes"]=miningHashes();data["temperature"]=temperatureRead();data["uptimeMs"]=millis();
+ }
  else if(!g.progress.classId && strncmp(type,"GET_",4) && strcmp(type,"CREATE_CHARACTER") && strcmp(type,"RESET_CHARACTER")) {
   ok=false; out["error"]="character_required";
  }
@@ -83,7 +96,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.3"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.10"; data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
   data["autoGear"]=bool(g.progress.autoGear);
   data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;

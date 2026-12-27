@@ -4,12 +4,25 @@
 #include "HeroSprite.h"
 #include "Skills.h"
 #include "WorldGenerator.h"
+#include "Mining.h"
 #include <algorithm>
 #include <cmath>
 namespace dungeon {
 static TFT_eSPI display;
 static TFT_eSprite canvas(&display);
 Renderer::Renderer():lcd(&display),frame(&canvas) {}
+void Renderer::drawStartupMenu(bool wifiUnavailable) {
+ auto &s=*frame;
+ s.fillSprite(0x2129); s.drawRoundRect(10,10,300,150,6,0xB48A);
+ s.setTextSize(1);s.setTextColor(0xFE20,0x2129);s.setCursor(24,23);s.print("INFINITE DUNGEON");
+ s.setTextColor(0xFFFF,0x2129);s.setTextSize(2);s.setCursor(24,43);
+ s.print(wifiUnavailable?"Wi-Fi indisponivel":"Escolha o modo");
+ s.setTextSize(1);s.setTextColor(0xE5C58A,0x2129);
+ s.setCursor(24,79);s.print(wifiUnavailable?"Conexao direta ainda nao instalada.":"A: USB - aguardar programa no PC");
+ s.setCursor(24,97);s.print(wifiUnavailable?"A: usar USB":"B: Wi-Fi - conexao direta");
+ s.setCursor(24,115);s.print(wifiUnavailable?"B: voltar":"Sem escolha, USB apos 30 segundos.");
+ s.pushSprite(0,0);
+}
 bool Renderer::begin() {
  pinMode(15,OUTPUT); digitalWrite(15,HIGH); delay(20);
  lcd->init(); lcd->setRotation(1); pinMode(38,OUTPUT); digitalWrite(38,HIGH);
@@ -147,13 +160,24 @@ void Renderer::draw(const Game& g,float t,bool info) {
  s.fillRect(0,0,320,20,p.bg); s.fillRect(4,6,56,8,p.wall);
  s.fillRect(4,6,int(56*std::max(0.f,g.hero.hp)/g.hero.maxHp),8,0xD923);
  s.setTextColor(0xFFFF,p.bg);s.setTextSize(1);s.setCursor(66,6);
- s.printf("F%lu LV%lu  %s %s",(unsigned long)(g.progress.mapX+1),(unsigned long)g.progress.level,
-  roomTypeName(g.room.type),g.paused?"PAUSE":!g.progress.classId?"CREATE":g.moodName());
+ s.printf("F%lu LV%lu %s",(unsigned long)(g.progress.mapX+1),(unsigned long)g.progress.level,
+  g.paused?"PAUSE":!g.progress.classId?"CREATE":g.moodName());
  // ESP32-S3 internal die temperature in Celsius, sampled once per second.
  static float lastTempAt=-2; static float chipTemp=0;
  if(t-lastTempAt>=1) {chipTemp=temperatureRead();lastTempAt=t;}
- s.fillRect(274,0,46,19,p.bg);s.setTextColor(0xFE20,p.bg);s.setCursor(277,6);
- s.printf("T:%dC",int(chipTemp+0.5f));
+ // Rate is sampled from the board's own completed-hash counter.
+ static uint32_t rateAt=0,previousHashes=0,rate=0;
+ uint32_t ms=millis(),hashCount=miningHashes();
+ if(uint32_t(ms-rateAt)>=2000) {
+  rate=uint32_t((uint64_t(uint32_t(hashCount-previousHashes))*1000)/(ms-rateAt));
+  previousHashes=hashCount;rateAt=ms;
+ }
+ char telemetry[24];
+ if(miningActive()) snprintf(telemetry,sizeof(telemetry),"%lu H/s T:%dC",(unsigned long)rate,int(chipTemp+0.5f));
+ else snprintf(telemetry,sizeof(telemetry),"-- H/s T:%dC",int(chipTemp+0.5f));
+ int labelX=320-int(strlen(telemetry))*6-4;
+ s.fillRect(204,0,116,19,p.bg);s.setTextColor(0xFE20,p.bg);
+ s.setCursor(std::max(205,labelX),6);s.print(telemetry);
  if(g.room.type==RoomType::Boss && g.room.enemies[0].alive) {
   const auto &boss=g.room.enemies[0]; s.fillRect(92,22,136,7,0x2106);
   s.fillRect(94,24,int(132*std::max(0.f,boss.hp)/boss.maxHp),3,0xF986);

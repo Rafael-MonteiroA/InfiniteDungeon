@@ -5,3 +5,11 @@ target/
 companion/src-tauri/gen/
 .DS_Store
 *.log
+
+# Local environment and credentials
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+mining.local.*

@@ -1,4 +1,13 @@
 # Infinite Dungeon — Dungeon Realms 0.9
+
+RPG autônomo top-down para LilyGO T-Display S3, com Companion Windows por USB.
+
+## Atualização 0.9.10
+
+O firmware inclui mineração experimental SHA256d na própria placa, com meta de aproximadamente 10 kH/s e pausa térmica automática. Um teste curto na T-Display S3 mediu cerca de 9,95 kH/s. A taxa e a temperatura variam conforme a unidade e a carga do jogo. A mineração USB exige um programa no computador para conversar com a pool.
+
+Leia [o guia de mineração USB](docs/mining-usb.md) para instalar dependências, configurar sua própria carteira e pool, iniciar e parar o processo e resolver problemas. Nenhuma carteira vem configurada no projeto.
+
 RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
 ## Jogabilidade

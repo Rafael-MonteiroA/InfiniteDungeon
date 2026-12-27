@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
 import {Gallery,FieldGuide} from './Gallery';
@@ -46,13 +46,16 @@ function App(){
  const [market,setMarket]=useState<MarketData|null>(null);
  const [confirmReset,setConfirmReset]=useState(false),[resetText,setResetText]=useState(''),[resetting,setResetting]=useState(false);
  const [map,setMap]=useState<DungeonSnapshot|null>(null);
+ const actionBusy=useRef(false),revision=useRef(0),pageRef=useRef(page);
+ const dirty=useRef({inventory:false,skills:false,market:false});
+ pageRef.current=page;
  async function scan(){try{setPorts(await invoke<string[]>('ports'));}catch(e){setError(String(e));}}
  async function send<T=Status>(command:string,payload:object={}){
   const r=await invoke<{success:boolean,data:T,error?:string}>('request',{port,command,payload});
   if(!r.success)throw Error(r.error||'Comando recusado');return r.data;
  }
  function connect(){setLinkState('connecting');setActive(true);setError('');}
- function disconnect(){setActive(false);setLinkState('offline');setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
+ function disconnect(){revision.current++;setActive(false);setLinkState('offline');setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
  useEffect(()=>{if(status?.characterRequired)setPage('character');},[status?.characterRequired]);
  useEffect(()=>{
@@ -60,21 +63,66 @@ function App(){
   let stopped=false;
   void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(e=>{if(!stopped)setError(String(e));});
   return()=>{stopped=true;};
- },[page,active,port,status?.firmware,inventory]);
- useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
-  async function poll(){try{const s=await send('GET_STATUS');if(stopped)return;setStatus(s);setLinkState('online');setError('');failures=0;
-   if(s.roomType){const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped)setMap(m);}
-   if(s.room!==room||s.roomType==='Boss'){const inv=await send<Inventory>('GET_INVENTORY');room=s.room;if(!stopped)setInventory(inv);}
-   if(s.level!==level){const tree=await send<Skills>('GET_SKILLS');level=s.level;if(!stopped)setSkills(tree);}
-  }catch(e){if(!stopped){failures++;setLinkState('reconnecting');setError('USB interrompida. Reconectando automaticamente. '+String(e));}}
-  if(!stopped)timer=setTimeout(poll,failures?Math.min(8000,1200*failures):1200);}
+ },[page,active,port,status?.firmware]);
+ useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,kills=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
+  async function poll(){
+   if(actionBusy.current){timer=setTimeout(poll,500);return;}
+   try{
+    const current=revision.current;
+    const s=await send('GET_STATUS');if(stopped)return;
+    if(current!==revision.current){timer=setTimeout(poll,500);return;}
+    if(actionBusy.current){timer=setTimeout(poll,500);return;}
+    setStatus(s);setLinkState('online');setError('');failures=0;
+    if(pageRef.current==='map'&&s.roomType){
+     const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped&&!actionBusy.current&&current===revision.current)setMap(m);
+    }
+    if(!actionBusy.current&&(s.room!==room||s.kills!==kills)){
+     const inv=await send<Inventory>('GET_INVENTORY');
+     if(!stopped&&!actionBusy.current&&current===revision.current){room=s.room;kills=s.kills;setInventory(inv);}
+    }
+    if(!actionBusy.current&&s.level!==level){
+     const tree=await send<Skills>('GET_SKILLS');
+     if(!stopped&&!actionBusy.current&&current===revision.current){level=s.level;setSkills(tree);}
+    }
+   }catch(e){if(!stopped&&!actionBusy.current){failures++;setLinkState('reconnecting');setError('USB interrompida. Reconectando automaticamente. '+String(e));}}
+   if(!stopped)timer=setTimeout(poll,failures?Math.min(8000,1200*failures):1800);
+  }
   void poll();return()=>{stopped=true;clearTimeout(timer);};
  },[active,port]);
+ async function refreshAfterAction(cmd:string,current:number,marketPage:boolean){
+  const fresh=()=>current===revision.current;
+  try{
+   if(!fresh())return;
+   const s=await send('GET_STATUS');if(!fresh())return;setStatus(s);
+   if(dirty.current.inventory){
+    const inv=await send<Inventory>('GET_INVENTORY');if(!fresh())return;
+    dirty.current.inventory=false;setInventory(inv);
+   }
+   if(dirty.current.skills){
+    const tree=await send<Skills>('GET_SKILLS');if(!fresh())return;
+    dirty.current.skills=false;setSkills(tree);
+   }
+   if(dirty.current.market&&marketPage){
+    const m=await send<MarketData>('GET_MARKET');if(!fresh())return;
+    dirty.current.market=false;setMarket(m);
+   }
+  }catch(e){if(fresh())setError(String(e));}
+ }
  async function action(cmd:string,p:object={}):Promise<boolean>{
-  if(linkState!=='online'){setError('Aguarde a reconexão antes de agir.');return false;}
-  let completed=false;
-  try{await send(cmd,p);completed=true;setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));if(page==='market')setMarket(await send<MarketData>('GET_MARKET'));setError('');return true;}
-  catch(e){setError(completed?'Ação concluída. Aguardando atualização dos dados.':String(e));return completed;}
+  if(linkState!=='online'){setError('Aguarde a reconexao antes de agir.');return false;}
+  if(actionBusy.current)return false;
+  actionBusy.current=true;
+  const current=++revision.current;
+  try{
+   await send(cmd,p);
+   const inventoryCommands=['EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
+   if(inventoryCommands.includes(cmd)){dirty.current.inventory=true;dirty.current.market=true;}
+   if(['UNLOCK_SKILL','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'].includes(cmd))dirty.current.skills=true;
+   setError('');
+   void refreshAfterAction(cmd,current,page==='market');
+   return true;
+  }catch(e){setError(String(e));void refreshAfterAction(cmd,current,page==='market');return false;}
+  finally{actionBusy.current=false;}
  }
  async function resetCharacter(){
   if(resetText!=='APAGAR'||resetting)return;

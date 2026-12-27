@@ -11,26 +11,40 @@ const classes=[
 const companions=['Nenhum','Guardião · cura periódica','Fagulha · +2 de dano','Batedor · ouro extra'];
 const families=['Guardião · reduz dano','Fúria · aumenta dano','Prosperidade · ouro extra'];
 const rarity:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
-export function CreateCharacter({onAction}:{onAction:Action}){
- const [choice,setChoice]=useState(1),[busy,setBusy]=useState(false);
+export function CreateCharacter({onAction,existing=false,supported=true,current=1}:{onAction:Action,existing?:boolean,supported?:boolean,current?:number}){
+ const [choice,setChoice]=useState(current||1),[busy,setBusy]=useState(false);
+ const [confirm,setConfirm]=useState(false),[text,setText]=useState('');
  return <section className="creation-panel"><div className="eyebrow">NOVA JORNADA</div><h2>Criação de personagem</h2>
- <p>Escolha sua classe. Ela permanece fixa até você apagar o personagem e iniciar uma nova jornada.</p>
+ <p>Escolha sua classe. Ela permanece fixa durante toda a jornada.</p>
+ {!supported&&<p role="status">Conecte a LilyGO com o firmware 0.9.1 ou superior para iniciar uma jornada.</p>}
+ {existing&&<p>Seu personagem atual é {classes[current-1]?.name||'Guerreiro'}. Iniciar uma nova jornada apaga o progresso atual.</p>}
  <div className="skill-grid">{classes.map((c,i)=><article className={'skill-card '+(choice===i+1?'selected-class':'')} key={c.name}>
  <HeroArt appearance={i} equippedKinds={[0,1,2,3]}/><h3>{c.name}</h3><p>{c.desc}</p>
  <button onClick={()=>setChoice(i+1)}>{choice===i+1?'Selecionada':'Selecionar'}</button></article>)}</div>
- <button className="primary" disabled={busy} onClick={async()=>{setBusy(true);try{await onAction('CREATE_CHARACTER',{classId:choice});}finally{setBusy(false);}}}>Iniciar jornada</button>
+ {!confirm?<button className="primary" disabled={busy||!supported} onClick={()=>existing?setConfirm(true):void start(false)}>{existing?'Nova jornada':'Iniciar jornada'}</button>:<div className="delete-confirm">
+ <p>Esta ação apaga permanentemente o personagem atual. Digite APAGAR para confirmar.</p>
+ <input aria-label="Confirmação da nova jornada" value={text} onChange={e=>setText(e.target.value)}/>
+ <button className="danger" disabled={busy||text!=='APAGAR'} onClick={()=>void start(true)}>Confirmar nova jornada</button>
+ <button disabled={busy} onClick={()=>{setConfirm(false);setText('');}}>Cancelar</button></div>}
  </section>;
+ async function start(reset:boolean){
+  setBusy(true);
+  try{if(await onAction(reset?'NEW_CHARACTER':'CREATE_CHARACTER',{classId:choice,confirmation:text})){setConfirm(false);setText('');}}
+  finally{setBusy(false);}
+ }
 }
-export function CompanionSelect({id,onAction}:{id:number,onAction:Action}){
+export function CompanionSelect({id,onAction,supported=true}:{id:number,onAction:Action,supported?:boolean}){
  return <section><h2>Companheiro</h2><p>Seu companheiro acompanha o herói automaticamente.</p>
- <select aria-label="Companheiro" value={id} onChange={e=>void onAction('SET_COMPANION',{id:Number(e.target.value)})}>
+ {!supported&&<p>Disponível com firmware 0.9 ou superior.</p>}
+ <select aria-label="Companheiro" disabled={!supported} value={id} onChange={e=>void onAction('SET_COMPANION',{id:Number(e.target.value)})}>
  {companions.map((c,i)=><option key={c} value={i}>{c}</option>)}</select></section>;
 }
-export function Relics({relics=[],slots=[0,0,0],onAction}:{relics?:Relic[],slots?:number[],onAction:Action}){
+export function Relics({relics=[],slots=[0,0,0],onAction,supported=true}:{relics?:Relic[],slots?:number[],onAction:Action,supported?:boolean}){
  return <section><div className="eyebrow">ARTEFATOS</div><h2>Relíquias</h2>
  <p>Chefes especiais têm 5% de chance de aparecer em salas de chefe. Cada vitória garante uma relíquia. Em cada família, a relíquia equipada mais rara define o bônus.</p>
+ {!supported&&<p>Disponível com firmware 0.9 ou superior.</p>}
  <div className="skill-grid">{slots.map((index,slot)=><label key={slot}>Espaço {slot+1}
- <select value={index} onChange={e=>void onAction('EQUIP_RELIC',{slot,index:Number(e.target.value)})}>
+ <select disabled={!supported} value={index} onChange={e=>void onAction('EQUIP_RELIC',{slot,index:Number(e.target.value)})}>
  <option value={0}>Vazio</option>{relics.map(r=><option key={r.index} value={r.index}>{families[r.family]} · {rarity[r.rarity]} ({r.count})</option>)}
  </select></label>)}</div>
  <div className="skill-grid">{relics.map(r=><article className="skill-card" key={r.index}>

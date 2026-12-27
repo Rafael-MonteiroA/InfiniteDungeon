@@ -16,8 +16,11 @@ type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped
 type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
 const pages=[
  {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
+ {id:'character',label:'Personagem',icon:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3z'},
+ {id:'companions',label:'Companheiros',icon:'M5 12l-2-6 6 3 3-2 3 2 6-3-2 6v5l-7 4-7-4z'},
  {id:'map',label:'Mapa',icon:'M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15'},
  {id:'inventory',label:'Inventário',icon:'M4 8h16v13H4z M8 8V5l4-2 4 2v3 M4 13h16'},
+ {id:'relics',label:'Relíquias',icon:'M12 3l8 8-8 10-8-10z M4 11h16 M12 3l-3 8 3 10 3-10z'},
  {id:'journey',label:'Jornada',icon:'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4'},
  {id:'skills',label:'Habilidades',icon:'M12 3v6 M5 15l7-6 7 6 M3 15h4v5H3z M17 15h4v5h-4z M10 2h4v5h-4z'},
  {id:'market',label:'Mercado e forja',icon:'M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-7h6v7'},
@@ -26,6 +29,7 @@ const pages=[
 type Page=typeof pages[number]['id'];
 function hasMarket(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=7));}
 function hasExpeditions(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=8));}
+function hasCharacterCreation(version?:string){const v=version?.split('.').map(Number);return !!v&&(v[0]>0||v[1]>9||(v[1]===9&&v[2]>=1));}
 function Icon({path}:{path:string}){return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;}
 function Crest(){return <svg viewBox="0 0 48 48" aria-hidden="true" className="crest">
  <path d="M24 2 43 9v16c0 10-8 17-19 21C13 42 5 35 5 25V9z" fill="#382314" stroke="#e0af50" strokeWidth="2"/>
@@ -49,6 +53,7 @@ function App(){
  function connect(){setLinkState('connecting');setActive(true);setError('');}
  function disconnect(){setActive(false);setLinkState('offline');setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
+ useEffect(()=>{if(status?.characterRequired)setPage('character');},[status?.characterRequired]);
  useEffect(()=>{
   if(page!=='market'||!active||!hasMarket(status?.firmware))return;
   let stopped=false;
@@ -77,16 +82,25 @@ function App(){
    setConfirmReset(false);setResetText('');setMap(null);setMarket(null);setPage('home');
   }}finally{setResetting(false);}
  }
+ async function characterAction(cmd:string,p:object={}){
+  const ok=await action(cmd,p);
+  if(ok)setPage('home');
+  return ok;
+ }
+ const adventureSupported=status?.classId!==undefined && linkState==='online';
+ const showCreation=!!status?.characterRequired || page==='character';
  return <div className="app-shell"><aside className="sidebar"><div className="brand"><Crest/><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
- <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
+ <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} disabled={!!status?.characterRequired&&p.id!=='character'} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
  <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={linkState==='online'?'online':''}/>{linkState==='online'?'Conectado':linkState==='connecting'?'Conectando':linkState==='reconnecting'?'Reconectando':'Desconectado'}</div>
  <select aria-label="Porta USB" value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecionar porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
  </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
  {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
- {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
- {status?.characterRequired&&<CreateCharacter onAction={action}/>}
+ {!status&&!showCreation&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
+ {showCreation&&<CreateCharacter onAction={characterAction} existing={!!status&&!status.characterRequired} supported={adventureSupported&&hasCharacterCreation(status?.firmware)} current={status?.classId||1}/>}
+ {!status&&page==='companions'&&<CompanionSelect id={0} supported={false} onAction={action}/>}
+ {!status&&page==='relics'&&<Relics supported={false} onAction={action}/>}
  {status&&!status.characterRequired&&<>
  <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>
  <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
@@ -99,13 +113,15 @@ function App(){
  {status.roomType==='Elite'&&<p>◆ Criatura elite · essência garantida</p>}
  <div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
  <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
- {status.classId&&<CompanionSelect id={status.companion||0} onAction={action}/>}</div>
+ </div>
+ <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} supported={adventureSupported} onAction={action}/></div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
  <div hidden={page!=='inventory'}>{inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
  {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} onEquip={id=>void action('EQUIP_ITEM',{id})}
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}
- {inventory?.relicSlots&&<Relics relics={inventory.relics} slots={inventory.relicSlots} onAction={action}/>}
+ <Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/>
  </div>
+ <div hidden={page!=='relics'}><Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/></div>
  <div hidden={page!=='journey'}><FieldGuide level={status.level} room={status.bestFloor??status.room} kills={status.kills}/>
  <section><h2>Personagem</h2><p>Apagar o personagem remove nível, habilidades, ouro, equipamentos e recorde permanentemente.</p>
  {!confirmReset?<button className="danger" disabled={!hasExpeditions(status.firmware)} onClick={()=>setConfirmReset(true)}>Apagar personagem</button>:<>

@@ -53,6 +53,17 @@ void Communication::respond(Game& g,const char* line) {
   if(!createCharacter(g.progress,req["payload"]["classId"]|0u)) {ok=false;out["error"]="class_locked";}
   else {g.begin(g.progress); if(!saveProgress(g.progress)) {ok=false;out["error"]="save_failed";}}
  }
+ else if(!strcmp(type,"NEW_CHARACTER")) {
+  unsigned id=req["payload"]["classId"]|0u;
+  const char* confirmation=req["payload"]["confirmation"]|"";
+  if(id<1 || id>3 || strcmp(confirmation,"APAGAR")) {ok=false;out["error"]="confirmation_required";}
+  else {
+   Progress fresh; fresh.classId=0; fresh.seed=esp_random(); if(!fresh.seed) fresh.seed=12345;
+   createCharacter(fresh,id);
+   if(!clearProgress() || !saveProgress(fresh)) {ok=false;out["error"]="save_failed";}
+   else {g=Game{};g.begin(fresh);}
+  }
+ }
  else if(!strcmp(type,"SET_COMPANION")) {
   if(!selectCompanion(g.progress,req["payload"]["id"]|99u)) {ok=false;out["error"]="invalid_companion";}
   else saveProgress(g.progress);
@@ -66,7 +77,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.1"; data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
   data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;

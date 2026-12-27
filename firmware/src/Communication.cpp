@@ -7,6 +7,7 @@
 #include "Appearance.h"
 #include "WorldGenerator.h"
 #include "AdventureSystems.h"
+#include "MobileWeb.h"
 #include <cstring>
 #include <esp_system.h>
 namespace dungeon {
@@ -40,6 +41,10 @@ void Communication::poll(Game& g) {
  }
 }
 void Communication::respond(Game& g,const char* line) {
+ outgoing="\n"; outgoing+=dispatch(g,line); outgoing+="\n";
+ sent=0; lastProgress=millis();
+}
+String Communication::dispatch(Game& g,const char* line) {
  JsonDocument req,out;
  auto err=deserializeJson(req,line);
  const char* type=req["type"]|"";
@@ -83,7 +88,9 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.3"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="1.0.0"; data["level"]=g.progress.level;
+  data["temperature"]=temperatureRead();
+  data["mobileReady"]=mobileWebReady();
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
   data["autoGear"]=bool(g.progress.autoGear);
   data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;
@@ -206,8 +213,6 @@ void Communication::respond(Game& g,const char* line) {
   else g.profile=static_cast<Profile>(p);
  } else { ok=false; out["error"]="unsupported_command"; }
  out["success"]=ok; if(!ok) out.remove("data");
- // A leading newline also resynchronizes the host after an interrupted frame.
- outgoing="\n"; serializeJson(out,outgoing); outgoing+="\n";
- sent=0; lastProgress=millis();
+ String response; serializeJson(out,response); return response;
 }
 }

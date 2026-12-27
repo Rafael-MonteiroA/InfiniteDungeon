@@ -24,9 +24,18 @@ static const SkillDefinition definitions[]={
  {"Saqueador","Recebe 4 de ouro extra por inimigo derrotado.",5,6,3},
  {"Alquimista","Poções recuperam 15 de vida adicional.",6,7,3},
  {"Prospector","Baús concedem 25% de ouro adicional.",8,20,3},
- {"Fortuna","Melhora a chance de equipamentos raros e épicos.",10,22,3}
+ {"Fortuna","Melhora a chance de equipamentos raros e épicos.",10,22,3},
+ {"Matador de reis","Causa 25% de dano extra contra chefes.",13,11,0},
+ {"Ritmo de batalha","Cada quarto ataque causa 25% de dano extra.",14,10,0},
+ {"Guarda real","Reduz em 20% o dano recebido de chefes.",13,15,1},
+ {"Vigor ancestral","A regeneração recupera mais 2 de vida a cada ciclo.",14,13,1},
+ {"Marcha de guerra","Aumenta a velocidade em 5 enquanto houver inimigos.",13,19,2},
+ {"Mestre das armadilhas","Anula o dano das armadilhas.",14,17,2},
+ {"Mercador de guerra","Baús concedem mais 50% do ouro base.",13,23,3},
+ {"Ervas antigas","Poções recuperam mais 20 de vida.",14,21,3}
 };
 static_assert(sizeof(definitions)/sizeof(definitions[0])==static_cast<unsigned>(Skill::Count),"skill count");
+static_assert(static_cast<unsigned>(Skill::Count)<=32,"skill mask capacity");
 const SkillDefinition& skillDefinition(unsigned i) { return definitions[i<static_cast<unsigned>(Skill::Count)?i:0]; }
 bool hasSkill(const Progress& p,Skill s) { return (p.skillMask & (1u<<static_cast<unsigned>(s)))!=0; }
 unsigned availablePoints(const Progress& p) {

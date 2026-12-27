@@ -21,7 +21,7 @@ int main() {
  put(2,two);assert(loadProgress(p));assert(p.mapX==159 && p.gear[0].id==7 && p.equipped[0]==7);
  Old3 three{two,5};put(3,three);assert(loadProgress(p));assert(p.skillMask==5 && p.mapX==159);
  Old4 four{two,5,2};put(4,four);assert(loadProgress(p));assert(p.appearance==2 && p.skillMask==5 && p.mapX==159);
- p.mapX=160;p.mapY=-1;p.branchMask=4;p.spineFlags=3;assert(saveProgress(p));Progress q;assert(loadProgress(q));
- assert(q.mapX==160 && q.mapY==-1 && q.branchMask==4 && q.spineFlags==3 && q.gear[0].id==7 && q.appearance==2);
+ p.mapX=160;p.mapY=-1;p.branchMask=4;p.spineFlags=3;p.skillMask=0x80000005u;assert(saveProgress(p));Progress q;assert(loadProgress(q));
+ assert(q.mapX==160 && q.mapY==-1 && q.branchMask==4 && q.spineFlags==3 && q.gear[0].id==7 && q.appearance==2 && q.skillMask==0x80000005u);
  std::puts("Save migration v1-v4 and v5 roundtrip passed.");
 }

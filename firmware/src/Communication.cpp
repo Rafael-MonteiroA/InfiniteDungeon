@@ -28,7 +28,7 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.5.0"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.6.0"; data["level"]=g.progress.level;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
   data["room"]=g.progress.room; data["gold"]=g.progress.gold; data["kills"]=g.progress.kills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;

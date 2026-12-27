@@ -21,6 +21,8 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     if(hasSkill(p,Skill::Execution) && e.hp<e.maxHp*0.25f) damage*=1.2f;
     if(hasSkill(p,Skill::Fury) && h.hp<h.maxHp*0.4f) damage*=1.15f;
     if(hasSkill(p,Skill::DoubleStrike) && h.swings%5==0) damage*=1.5f;
+    if(hasSkill(p,Skill::Slayer) && e.kind==Kind::King) damage*=1.25f;
+    if(hasSkill(p,Skill::BattleRhythm) && h.swings%4==0) damage*=1.25f;
     uint32_t roll=p.seed^(p.room*2654435761u)^(h.swings*2246822519u);
     roll^=roll>>16; roll*=3266489917u; roll^=roll>>13;
     if(hasSkill(p,Skill::Critical) && roll%100<(hasSkill(p,Skill::Precision)?30u:20u)) damage*=2;
@@ -37,6 +39,7 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     e.windup-=dt; if(e.windup>0) continue;
     float damage=(e.kind==Kind::King?(e.hp<e.maxHp/2?13:9):5)*1.10f;
     if(hasSkill(p,Skill::Ward) && h.hp<h.maxHp*0.35f) damage*=0.85f;
+    if(hasSkill(p,Skill::RoyalGuard) && e.kind==Kind::King) damage*=0.8f;
     h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0)-(hasSkill(p,Skill::Bulwark)?1:0));
     h.hurt=0.22f; e.cooldown=e.kind==Kind::King?0.75f:0.85f; e.windup=0;
    } else if(e.cooldown<=0) e.windup=e.kind==Kind::King?0.55f:0.38f;

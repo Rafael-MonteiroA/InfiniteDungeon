@@ -6,6 +6,7 @@ import {HeroArt} from './PixelArt';
 import {DungeonMap,DungeonSnapshot} from './DungeonMap';
 import {SkillTree,Skills} from './SkillTree';
 import './style.css';
+import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
 type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
@@ -20,6 +21,11 @@ const pages=[
 ] as const;
 type Page=typeof pages[number]['id'];
 function Icon({path}:{path:string}){return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;}
+function Crest(){return <svg viewBox="0 0 48 48" aria-hidden="true" className="crest">
+ <path d="M24 2 43 9v16c0 10-8 17-19 21C13 42 5 35 5 25V9z" fill="#382314" stroke="#e0af50" strokeWidth="2"/>
+ <path d="M24 7 38 12v12c0 8-6 14-14 18-8-4-14-10-14-18V12z" fill="none" stroke="#9f7233"/>
+ <path d="M15 31V19l9-7 9 7v12h-6v-8h-6v8z" fill="#e0af50"/>
+ <path d="m24 8 2 3-2 3-2-3z" fill="#f9d884"/></svg>;}
 function App(){
  const [page,setPage]=useState<Page>('home');
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
@@ -44,7 +50,7 @@ function App(){
   void poll();return()=>{stopped=true;clearTimeout(timer);};
  },[active,port]);
  async function action(cmd:string,p:object={}):Promise<boolean>{try{await send(cmd,p);setStatus(await send('GET_STATUS'));setInventory(await send<Inventory>('GET_INVENTORY'));setSkills(await send<Skills>('GET_SKILLS'));setError('');return true;}catch(e){setError(String(e));return false;}}
- return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">ID</div><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
+ return <div className="app-shell"><aside className="sidebar"><div className="brand"><Crest/><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
  <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
  <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={active?'online':''}/>{active?'Conectado':'Desconectado'}</div>
  <select aria-label="Porta USB" value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecionar porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
@@ -53,9 +59,9 @@ function App(){
  {error&&<p role="alert">{error}</p>}
  {!status&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
  {status&&<>
- <div hidden={page!=='home'}><section><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Sala {status.room}</h2>
+ <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Sala {status.room}</h2>
  <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
- <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p>
+ <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p></div></div>
  <div className="stats">{[[status.gold,'Ouro'],[status.kills,'Vitórias'],[status.deaths,'Derrotas'],[status.potions,'Poções']].map(([n,l])=><div key={l}><b>{n}</b><small>{l}</small></div>)}</div></section>
  <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p><div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
  <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section></div>

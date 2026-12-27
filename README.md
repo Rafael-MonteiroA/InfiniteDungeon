@@ -1,4 +1,4 @@
-# Infinite Dungeon — Dungeon Realms 0.5
+# Infinite Dungeon — Dungeon Realms 0.6
 RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
 ## Jogabilidade
@@ -14,9 +14,9 @@ A versão 5 do save migra os registros 1 a 4. O índice antigo é usado como pos
 GPIO14 alterna pausa. BOOT abre e fecha informações durante a execução. A pinagem é a da [LilyGO T-Display S3 padrão](https://github.com/Xinyuan-LilyGO/T-Display-S3).
 
 ## Companion
-O menu lateral separa a visão geral, o mapa, o inventário, a jornada, as habilidades e as aparências. No inventário, itens não equipados podem ser excluídos após confirmação no próprio cartão. A árvore oferece 24 habilidades em quatro caminhos, com requisitos de nível e de habilidades anteriores. Cada nível após o primeiro concede um ponto.
+O menu lateral separa a visão geral, o mapa, o inventário, a jornada, as habilidades e as aparências. A interface usa tons de couro, madeira e bronze. No inventário, itens não equipados podem ser excluídos após confirmação no próprio cartão. A árvore oferece 32 habilidades em quatro caminhos, com requisitos de nível e de habilidades anteriores. Cada nível após o primeiro concede um ponto.
 
-Os novos efeitos exigem o firmware 0.5. O Companion ainda pode ser usado com o firmware 0.4, que informa apenas as oito habilidades anteriores. A compilação do firmware não grava a placa automaticamente.
+As oito habilidades adicionais exigem o firmware 0.6. O Companion também aceita versões anteriores, exibindo as habilidades informadas pela placa. O save mantém os mesmos 32 bits de habilidades da versão 0.5. A compilação do firmware não grava a placa automaticamente.
 
 Instale Node.js, Rust e os pré-requisitos do Tauri 2 para Windows. Em `companion`, execute `npm install` e `npm run tauri -- dev`. Para compilar um executável use `npm run tauri -- build --no-bundle`. Selecione a porta USB e conecte.
 

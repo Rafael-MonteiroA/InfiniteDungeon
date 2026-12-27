@@ -1,10 +1,17 @@
-# Infinite Dungeon — Dungeon Realms 0.7
+# Infinite Dungeon — Dungeon Realms 0.8
 RPG autônomo top-down em pixel art para LilyGO T-Display S3. O firmware executa o jogo. O Companion Windows mostra o estado por USB e permite configurar o herói e a rota.
 
 ## Jogabilidade
 O herói percorre salas vistas de cima, combate inimigos, coleta baús e escolhe portas. A espinha principal avança para leste. Portas laterais levam a salas de tesouro ou descanso e retornam à espinha. O perfil Agressivo prioriza o avanço. Os demais exploram os desvios disponíveis. O Companion pode solicitar a próxima porta após o combate e a coleta.
 
 As salas têm paredes, pilares, armadilhas e cinco biomas. Há salas normais, de tesouro, elite, armadilha, descanso e chefe. O mapa mostra a sala atual e as salas visitadas nesta sessão do Companion. Equipamentos, habilidades e aparências continuam disponíveis.
+
+## Expedições
+A fase avança pela rota principal. Cada décima fase contém um chefe. Após vencê-lo, o próximo capítulo muda o cenário, os padrões de sala e os inimigos. A vida e o dano dos inimigos crescem gradualmente com a fase e consideram parte do nível do herói. Há cura ao entrar no chefe e ao alcançar salas de descanso.
+
+Ao cair, o herói retorna à fase 1 com nível, XP, ouro, habilidades, equipamentos e poções restantes. O recorde fica salvo. Chefes concedem uma peça épica ou superior. As chances são 53% épico, 35% lendário, 10% mítico, 1,9% secreto e 0,1% cósmico. Se o inventário estiver cheio, a recompensa fica guardada até liberar um espaço.
+
+O botão **Apagar personagem** na seção Jornada inicia uma nova jornada após digitar APAGAR. Essa ação remove o progresso anterior. O formato de save 6 migra os formatos 1 a 5.
 
 ## Firmware
 Instale PlatformIO. Na raiz execute `pio run -d firmware`. Para gravar na placa confirmada T-Display S3 padrão, execute `pio run -d firmware -t upload --upload-port COM5`, substituindo a porta pela real. Feche a conexão do Companion antes de gravar. A gravação substitui o firmware. Evite apagar toda a flash se quiser preservar o progresso.

@@ -46,6 +46,14 @@ static void drawTile(TFT_eSprite& s,const Game& g,const Palette& p,int x,int y,f
  s.drawFastHLine(px+1,py+1,12,p.grain);
  if(n%3==0) { s.drawFastHLine(px+3,py+6,4,p.grain); s.drawPixel(px+7,py+7,p.grain); }
  if(n%5==0) { s.drawLine(px+10,py+10,px+12,py+12,p.wall); s.drawPixel(px+9,py+9,p.wall); }
+ if(g.room.type==RoomType::Boss && x>=4 && x<=15 && y>=2 && y<=6) {
+  if((x==4||x==15||y==2||y==6) && (x+y)%2==0) {
+   s.drawLine(px+6,py+8,px+8,py+6,p.edge); s.drawLine(px+8,py+6,px+10,py+8,p.edge);
+   s.drawLine(px+10,py+8,px+8,py+10,p.edge); s.drawLine(px+8,py+10,px+6,py+8,p.edge);
+  }
+ } else if(n%11==0 && tile==Tile::Floor) {
+  s.drawPixel(px+4,py+10,p.edge); s.drawPixel(px+5,py+11,p.grain); s.drawPixel(px+11,py+5,p.edge);
+ }
  if(tile==Tile::Hazard) {
   s.fillRect(px+2,py+2,12,12,p.wall);
   for(int i=0;i<3;i++) s.fillTriangle(px+3+i*4,py+12,px+6+i*4,py+12,px+5+i*4,py+5,0xC965);
@@ -81,6 +89,17 @@ static void enemyArt(TFT_eSprite& s,const Enemy& e,int x,int y,float t) {
   s.fillTriangle(x,y-3,x-9,y-5+bob,x-5,y+3,0x8A9F);
   s.fillTriangle(x,y-3,x+9,y-5+bob,x+5,y+3,0x8A9F);
   s.fillEllipse(x,y,4,5,0x534C);s.drawPixel(x-2,y,0xF800);s.drawPixel(x+2,y,0xF800);
+ } else if(e.kind==Kind::Wraith || e.kind==Kind::Stalker || e.kind==Kind::Revenant) {
+  uint16_t robe=e.kind==Kind::Wraith?0x55DF:e.kind==Kind::Stalker?0xA34F:0xD286;
+  s.fillTriangle(x-7,y+6+bob,x+7,y+6+bob,x,y-8+bob,robe);
+  s.fillEllipse(x,y-3+bob,5,5,0xBDF1);
+  s.fillRect(x-4,y-4+bob,3,2,0x2106); s.fillRect(x+1,y-4+bob,3,2,0x2106);
+  s.drawPixel(x-3,y-3+bob,0xFFE0); s.drawPixel(x+2,y-3+bob,0xFFE0);
+ } else if(e.kind==Kind::Golem || e.kind==Kind::Sentinel) {
+  uint16_t stone=e.kind==Kind::Golem?0x9B2A:0x6B7E;
+  s.fillRoundRect(x-7,y-5+bob,14,12,2,stone); s.fillRect(x-4,y-8+bob,8,6,0x7BEF);
+  s.fillRect(x-4,y-5+bob,3,2,0x2106); s.fillRect(x+1,y-5+bob,3,2,0x2106);
+  s.fillRect(x-2,y+1+bob,4,4,0xFE20); s.drawPixel(x,y+2+bob,0xFFFF);
  } else {
   uint16_t bone=e.kind==Kind::King?0xFE20:0xBDF1;
   s.fillRoundRect(x-5,y-5,10,10,3,bone);s.fillRect(x-4,y-1,3,3,0x2106);s.fillRect(x+1,y-1,3,3,0x2106);
@@ -110,12 +129,17 @@ void Renderer::draw(const Game& g,float t,bool info) {
  s.fillRect(0,0,320,20,p.bg); s.fillRect(4,6,56,8,p.wall);
  s.fillRect(4,6,int(56*std::max(0.f,g.hero.hp)/g.hero.maxHp),8,0xD923);
  s.setTextColor(0xFFFF,p.bg);s.setTextSize(1);s.setCursor(66,6);
- s.printf("LV%lu  %s  %s",(unsigned long)g.progress.level,roomTypeName(g.room.type),g.paused?"PAUSE":g.moodName());
+ s.printf("F%lu LV%lu  %s %s",(unsigned long)(g.progress.mapX+1),(unsigned long)g.progress.level,
+  roomTypeName(g.room.type),g.paused?"PAUSE":g.moodName());
+ if(g.room.type==RoomType::Boss && g.room.enemies[0].alive) {
+  const auto &boss=g.room.enemies[0]; s.fillRect(92,22,136,7,0x2106);
+  s.fillRect(94,24,int(132*std::max(0.f,boss.hp)/boss.maxHp),3,0xF986);
+ }
  s.fillRect(0,166,int(320.f*g.progress.xp/(g.progress.level*40)),3,0xFE20);
  if(info) {
   s.fillRoundRect(47,38,226,86,5,p.bg);s.drawRoundRect(47,38,226,86,5,0xFE20);
   s.setTextColor(0xFFFF,p.bg);s.setCursor(58,49);s.print(biomeName(g.room.biome));
-  s.setCursor(58,66);s.printf("Map %lu,%ld  %s",(unsigned long)g.progress.mapX,(long)g.progress.mapY,roomTypeName(g.room.type));
+  s.setCursor(58,66);s.printf("Floor %lu  Chapter %lu",(unsigned long)(g.progress.mapX+1),(unsigned long)(g.progress.mapX/10+1));
   s.setCursor(58,83);s.printf("Gold %lu  Potions %lu",(unsigned long)g.progress.gold,(unsigned long)g.progress.potions);
   s.setCursor(58,104);s.print("BOOT: close info");
  }

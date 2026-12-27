@@ -30,6 +30,16 @@ int main() {
  trade.gold=0; assert(!buyPotion(trade) && !buyGear(trade) && !upgradeGear(trade,purchased));
  trade.gold=1000; trade.potions=MaxPotions; assert(!buyPotion(trade));
  trade.gear[0].power=MaxGearPower; assert(!upgradeGear(trade,purchased) && trade.gold==1000);
+ Progress full; for(int i=0;i<GearCapacity;i++) assert(awardGear(full,i+1));
+ assert(awardBossLoot(full,10) && full.pendingBossLoot.id && full.pendingBossLoot.rarity>=3);
+ assert(!claimBossLoot(full)); assert(discardGear(full,full.gear[0].id)); assert(claimBossLoot(full) && !full.pendingBossLoot.id);
+ unsigned cosmic=0,secret=0,mythic=0,legendary=0;
+ for(unsigned i=1;i<=100000;i++) {
+  Progress drop; drop.seed=i; assert(awardBossLoot(drop,10));
+  unsigned rarity=drop.gear[0].rarity;
+  cosmic+=rarity==7; secret+=rarity==6; mythic+=rarity==5; legendary+=rarity==4;
+ }
+ assert(cosmic>40 && cosmic<200 && secret>1200 && secret<2600 && mythic>8000 && legendary>30000);
  Progress skills; skills.level=4; assert(!unlockSkill(skills,1)); assert(unlockSkill(skills,0)); assert(unlockSkill(skills,1));
  assert(availablePoints(skills)==1); assert(!selectAppearance(skills,1)); skills.level=5; assert(selectAppearance(skills,1));
  Progress tree; tree.level=40;
@@ -67,11 +77,28 @@ int main() {
    for(int i=0;i<r.enemyCount;i++) assert(walkable(r,r.enemies[i].x,r.enemies[i].y));
   }
   Game g; Progress p; p.seed=seed; g.begin(p);
-  for(int i=0;i<40000 && g.progress.mapX<12;i++) g.tick(Tick);
-  if(g.progress.mapX<12) std::printf("stalled seed %u at %u,%d hero %.1f,%.1f\n",seed,g.progress.mapX,g.progress.mapY,g.hero.x,g.hero.y);
-  assert(g.progress.mapX>=12 && g.progress.kills>0);
+  for(int i=0;i<80000 && g.progress.bestFloor<13;i++) {
+   g.tick(Tick);
+   if(i%120==0) {
+    for(auto &item:g.progress.gear) if(item.id && item.kind<GearSlots &&
+     int(item.power)>gearBonus(g.progress,static_cast<GearKind>(item.kind))) equipGear(g.progress,item.id);
+    for(auto &item:g.progress.gear) if(item.id && g.progress.equipped[item.kind]!=item.id) discardGear(g.progress,item.id);
+   }
+  }
+  if(g.progress.bestFloor<13) std::fprintf(stderr,"seed %u best %u deaths %u bosses %u\n",seed,g.progress.bestFloor,g.progress.deaths,g.progress.bossKills);
+  assert(g.progress.bestFloor>=13 && g.progress.kills>0 && g.progress.bossKills>0);
   g.paused=true; float x=g.hero.x,y=g.hero.y; g.tick(Tick); assert(x==g.hero.x && y==g.hero.y);
  }
+ for(unsigned x=0;x<50;x++) {
+  Room r=generateRoom(1,x);
+  assert((r.type==RoomType::Boss)==(x%10==9));
+ }
+ Progress retry; retry.mapX=24; retry.mapY=1; retry.room=32; retry.level=12; retry.gold=123;
+ retry.skillMask=0x80000001u; retry.bestFloor=25; retry.gear[0]={1,0,4,5};
+ Game fallen; fallen.begin(retry); fallen.hero.hp=0; fallen.tick(Tick);
+ assert(fallen.checkpoint && fallen.progress.mapX==0 && fallen.progress.mapY==0 && fallen.progress.room==0);
+ assert(fallen.progress.level==12 && fallen.progress.gold==123 && fallen.progress.skillMask==0x80000001u);
+ assert(fallen.progress.gear[0].power==5 && fallen.progress.bestFloor==25 && fallen.progress.deaths==1);
  Room fight; fight.enemyCount=1; auto &e=fight.enemies[0]; e.x=30;e.y=72;e.hp=e.maxHp=100;e.kind=Kind::Skeleton;e.alive=true;
  Hero hero; hero.x=24;hero.y=72;hero.swings=2; Progress p; p.skillMask=(1u<<1)|(1u<<2); Mood mood=Mood::Explore;
  stepCombat(hero,fight,p,Tick,mood); assert(e.hp==82 && e.windup>0 && hero.hp==100);

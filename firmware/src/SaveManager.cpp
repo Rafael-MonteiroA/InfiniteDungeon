@@ -1,6 +1,7 @@
 #include "SaveManager.h"
 #include <Preferences.h>
 #include <cstring>
+#include <algorithm>
 namespace dungeon {
 struct LegacyProgress { uint32_t seed,room,level,xp,gold,kills,deaths,potions; };
 struct LegacyRecord { uint32_t version,sequence; LegacyProgress progress; uint32_t checksum; };
@@ -13,6 +14,12 @@ struct ProgressV3 { GearProgressV2 base; uint32_t skillMask; };
 struct RecordV3 { uint32_t version,sequence; ProgressV3 progress; uint32_t checksum; };
 struct ProgressV4 { GearProgressV2 base; uint32_t skillMask,appearance; };
 struct RecordV4 { uint32_t version,sequence; ProgressV4 progress; uint32_t checksum; };
+struct ProgressV5 {
+ uint32_t seed,room,level,xp,gold,kills,deaths,potions;
+ Gear gear[GearCapacity]; uint32_t equipped[GearSlots],nextGearId,skillMask,appearance;
+ uint32_t mapX; int32_t mapY; uint32_t branchMask,spineFlags;
+};
+struct RecordV5 { uint32_t version,sequence; ProgressV5 progress; uint32_t checksum; };
 struct Record { uint32_t version,sequence; Progress progress; uint32_t checksum; };
 static uint32_t hash(const void* data,size_t size) {
  const auto* p=static_cast<const uint8_t*>(data); uint32_t h=2166136261u;
@@ -25,33 +32,41 @@ static void copyGear(Progress& p,const GearProgressV2& q) {
  for(int i=0;i<GearCapacity;i++) p.gear[i]=q.gear[i];
  for(int i=0;i<GearSlots;i++) p.equipped[i]=q.equipped[i];
 }
+template<class T> static bool readOld(Preferences& n,const char* key,T& r,uint32_t version) {
+ return n.getBytes(key,&r,sizeof(r))==sizeof(r) && r.version==version && r.checksum==hash(&r,sizeof(r));
+}
 static bool read(Preferences& n,const char* key,Record& r) {
- size_t len=n.getBytesLength(key);
+ size_t len=n.getBytesLength(key); r={}; r.version=6; bool old=true;
  if(len==sizeof(Record)) {
-  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=5 || r.checksum!=hash(&r,sizeof(r))) return false;
+  if(n.getBytes(key,&r,sizeof(r))!=sizeof(r) || r.version!=6 || r.checksum!=hash(&r,sizeof(r))) return false;
+  old=false;
+ } else if(len==sizeof(RecordV5)) {
+  RecordV5 q{}; if(!readOld(n,key,q,5)) return false;
+  const auto &a=q.progress; auto &p=r.progress;
+  p.seed=a.seed; p.room=a.room; p.level=a.level; p.xp=a.xp; p.gold=a.gold;
+  p.kills=a.kills; p.deaths=a.deaths; p.potions=a.potions; p.nextGearId=a.nextGearId;
+  for(int i=0;i<GearCapacity;i++) p.gear[i]=a.gear[i];
+  for(int i=0;i<GearSlots;i++) p.equipped[i]=a.equipped[i];
+  p.skillMask=a.skillMask; p.appearance=a.appearance; p.mapX=a.mapX; p.mapY=a.mapY;
+  p.branchMask=a.branchMask; p.spineFlags=a.spineFlags; r.sequence=q.sequence;
  } else if(len==sizeof(RecordV4)) {
-  RecordV4 old{};
-  if(n.getBytes(key,&old,sizeof(old))!=sizeof(old) || old.version!=4 || old.checksum!=hash(&old,sizeof(old))) return false;
-  r={}; r.version=5; r.sequence=old.sequence; copyGear(r.progress,old.progress.base);
-  r.progress.skillMask=old.progress.skillMask; r.progress.appearance=old.progress.appearance;
+  RecordV4 q{}; if(!readOld(n,key,q,4)) return false;
+  r.sequence=q.sequence; copyGear(r.progress,q.progress.base);
+  r.progress.skillMask=q.progress.skillMask; r.progress.appearance=q.progress.appearance; r.progress.mapX=r.progress.room;
  } else if(len==sizeof(RecordV3)) {
-  RecordV3 old{};
-  if(n.getBytes(key,&old,sizeof(old))!=sizeof(old) || old.version!=3 || old.checksum!=hash(&old,sizeof(old))) return false;
-  r={}; r.version=5; r.sequence=old.sequence;
-  copyGear(r.progress,old.progress.base); r.progress.skillMask=old.progress.skillMask;
+  RecordV3 q{}; if(!readOld(n,key,q,3)) return false;
+  r.sequence=q.sequence; copyGear(r.progress,q.progress.base);
+  r.progress.skillMask=q.progress.skillMask; r.progress.mapX=r.progress.room;
  } else if(len==sizeof(RecordV2)) {
-  RecordV2 old{};
-  if(n.getBytes(key,&old,sizeof(old))!=sizeof(old) || old.version!=2 || old.checksum!=hash(&old,sizeof(old))) return false;
-  r={}; r.version=5; r.sequence=old.sequence; copyGear(r.progress,old.progress);
+  RecordV2 q{}; if(!readOld(n,key,q,2)) return false;
+  r.sequence=q.sequence; copyGear(r.progress,q.progress); r.progress.mapX=r.progress.room;
  } else if(len==sizeof(LegacyRecord)) {
-  LegacyRecord old{};
-  if(n.getBytes(key,&old,sizeof(old))!=sizeof(old) || old.version!=1 || old.checksum!=hash(&old,sizeof(old))) return false;
-  r={}; r.version=5; r.sequence=old.sequence;
-  auto &p=r.progress; auto &q=old.progress;
-  p.seed=q.seed; p.room=q.room; p.level=q.level; p.xp=q.xp; p.gold=q.gold;
-  p.kills=q.kills; p.deaths=q.deaths; p.potions=q.potions;
+  LegacyRecord q{}; if(!readOld(n,key,q,1)) return false;
+  r.sequence=q.sequence; auto &p=r.progress; auto &a=q.progress;
+  p.seed=a.seed; p.room=a.room; p.level=a.level; p.xp=a.xp; p.gold=a.gold;
+  p.kills=a.kills; p.deaths=a.deaths; p.potions=a.potions; p.mapX=p.room;
  } else return false;
- if(len!=sizeof(Record)) r.progress.mapX=r.progress.room;
+ if(old) r.progress.bestFloor=std::max(1u,r.progress.mapX+1);
  return r.progress.level>=1 && r.progress.level<=10000;
 }
 bool loadProgress(Progress& p) {
@@ -64,7 +79,11 @@ bool saveProgress(const Progress& p) {
  Preferences n; if(!n.begin("dungeon",false)) return false;
  Record a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b);
  uint32_t seq=va?a.sequence:0; if(vb&&b.sequence>seq) seq=b.sequence;
- Record r{}; r.version=5; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
+ Record r{}; r.version=6; r.sequence=seq+1; r.progress=p; r.checksum=hash(&r,sizeof(r));
  size_t written=n.putBytes((r.sequence%2)?"a":"b",&r,sizeof(r)); n.end(); return written==sizeof(r);
+}
+bool clearProgress() {
+ Preferences n; if(!n.begin("dungeon",false)) return false;
+ bool ok=n.clear(); n.end(); return ok;
 }
 }

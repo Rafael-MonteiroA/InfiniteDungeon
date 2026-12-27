@@ -4,7 +4,7 @@ type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped
 type Props={items:Gear[],appearance:number,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
 const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
 const art=['weapon','helmet','armor','boots','accessory'];
-const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico'};
+const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
 function bonus(g:Gear){return g.power*(g.kind===0||g.kind===3?2:1);}
 function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
 export function Gallery({items,appearance,onEquip,onRemove,onDiscard}:Props){

@@ -26,23 +26,28 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     uint32_t roll=p.seed^(p.room*2654435761u)^(h.swings*2246822519u);
     roll^=roll>>16; roll*=3266489917u; roll^=roll>>13;
     if(hasSkill(p,Skill::Critical) && roll%100<(hasSkill(p,Skill::Precision)?30u:20u)) damage*=2;
+    if(e.kind==Kind::Golem || e.kind==Kind::Sentinel) damage*=0.85f;
     e.hp-=damage; e.lastDamage=damage; e.hitFlash=0.32f; h.cooldown=hasSkill(p,Skill::Skirmisher)?0.48f:0.55f; h.attackFlash=0.20f;
     if(e.hp<=0) {
      e.alive=false; p.kills++; p.gold+=5; p.xp+=15;
      if(hasSkill(p,Skill::Scavenger)) p.gold+=4;
-     if(e.kind==Kind::King) { p.gold+=40; p.xp+=80; }
+     if(e.kind==Kind::King) { p.gold+=40; p.xp+=80; p.bossKills++; awardBossLoot(p,p.mapX+1); }
      while(p.xp>=p.level*40) { p.xp-=p.level*40; p.level++; h.maxHp+=10; h.hp=h.maxHp; }
      continue;
     }
    }
    if(e.windup>0) {
     e.windup-=dt; if(e.windup>0) continue;
-    float damage=(e.kind==Kind::King?(e.hp<e.maxHp/2?13:9):5)*1.10f;
+    float base=e.kind==Kind::King?(e.hp<e.maxHp/2?13.f:9.f):
+     e.kind==Kind::Golem?7.f:e.kind==Kind::Sentinel?6.5f:e.kind==Kind::Revenant?6.f:5.f;
+    bool heavy=e.kind==Kind::King && e.attacks%3==2;
+    float damage=base*1.10f*e.damageScale*(heavy?1.3f:1.f); e.attacks++;
     if(hasSkill(p,Skill::Ward) && h.hp<h.maxHp*0.35f) damage*=0.85f;
     if(hasSkill(p,Skill::RoyalGuard) && e.kind==Kind::King) damage*=0.8f;
     h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0)-(hasSkill(p,Skill::Bulwark)?1:0));
     h.hurt=0.22f; e.cooldown=e.kind==Kind::King?0.75f:0.85f; e.windup=0;
-   } else if(e.cooldown<=0) e.windup=e.kind==Kind::King?0.55f:0.38f;
+   } else if(e.cooldown<=0) e.windup=e.kind==Kind::King?(e.attacks%3==2?0.9f:0.55f):
+    e.kind==Kind::Stalker||e.kind==Kind::Wraith?0.28f:e.kind==Kind::Golem?0.6f:0.38f;
   } else {
    if(e.windup>0) { e.windup=0; e.cooldown=0.4f; }
    if(dist<85) {
@@ -51,7 +56,8 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
      if(!nextWaypoint(r,e.x,e.y,h.x,h.y,e.wayX,e.wayY)) {e.wayX=e.x;e.wayY=e.y;}
      e.routeTime=0.15f;
     }
-    float speed=e.kind==Kind::Bat?38.f:e.kind==Kind::Slime?23.f:29.f;
+    float speed=e.kind==Kind::Bat?38.f:e.kind==Kind::Slime?23.f:
+     e.kind==Kind::Wraith?35.f:e.kind==Kind::Stalker?37.f:e.kind==Kind::Golem?21.f:29.f;
     moveToward(r,e.x,e.y,e.wayX,e.wayY,speed*dt);
    }
   }

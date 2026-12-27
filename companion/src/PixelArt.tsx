@@ -42,7 +42,7 @@ const patterns:Record<string,Pattern>={
  '...sssssssss....','................','................']
 };
 const colors:Record<string,string>={s:'#242737',h:'#a9c3d4',g:'#d19b49',w:'#f4e2ac',r:'#bc485e'};
-const rarityColors:Record<string,string>={Common:'#78a4bb',Uncommon:'#65b990',Rare:'#8e8cf0',Epic:'#c96edc'};
+const rarityColors:Record<string,string>={Common:'#78a4bb',Uncommon:'#65b990',Rare:'#8e8cf0',Epic:'#c96edc',Legendary:'#f2b74e',Mythic:'#f06c69',Secret:'#69dfc4',Cosmic:'#b7a5ff'};
 export const rarityColor=(rarity:string)=>rarityColors[rarity]||colors.h;
 export function PixelArt({kind,rarity='Common',size=64}:{kind:string,rarity?:string,size?:number}){
  const rows=patterns[kind]||patterns.accessory;

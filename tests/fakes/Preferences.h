@@ -9,6 +9,7 @@ public:
  inline static std::map<std::string,std::vector<uint8_t>> store;
  bool begin(const char*,bool=false) { return true; }
  void end() {}
+ bool clear() { store.clear(); return true; }
  size_t getBytesLength(const char* key) { return store[key].size(); }
  size_t getBytes(const char* key,void* out,size_t len) {
   if(store[key].size()!=len) return 0;

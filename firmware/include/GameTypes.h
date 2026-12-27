@@ -4,7 +4,7 @@ namespace dungeon {
 constexpr int MapW=20, MapH=9, TileSize=16, TileCount=MapW*MapH;
 constexpr float Tick=1.f/60, Speed=58, HeroRadius=4;
 enum class Mood : uint8_t { Explore, Approach, Attack, Loot, Heal, Dead };
-enum class Kind : uint8_t { Skeleton, Bat, Slime, King };
+enum class Kind : uint8_t { Skeleton, Bat, Slime, King, Wraith, Golem, Stalker, Sentinel, Revenant };
 enum class Biome : uint8_t { Crypt, Cavern, Castle, Inferno, Frozen };
 enum class Profile : uint8_t { Aggressive, Defensive, Treasure, Explorer };
 enum class Tile : uint8_t { Floor, Wall, Pillar, Hazard };
@@ -14,6 +14,7 @@ enum class Facing : uint8_t { Down, Up, Left, Right };
 struct Enemy {
  float x=0,y=0,hp=0,maxHp=0,cooldown=0,phase=0; Kind kind=Kind::Skeleton; bool alive=false;
  float windup=0,hitFlash=0,lastDamage=0,routeTime=0,wayX=0,wayY=0;
+ float damageScale=1; uint32_t attacks=0;
 };
 struct Hero {
  float x=24,y=72,hp=100,maxHp=100,cooldown=0,hurt=0,attackFlash=0;
@@ -26,6 +27,7 @@ struct Progress {
  uint32_t seed=12345,room=0,level=1,xp=0,gold=0,kills=0,deaths=0,potions=2;
  Gear gear[GearCapacity]{}; uint32_t equipped[GearSlots]{}, nextGearId=1, skillMask=0, appearance=0;
  uint32_t mapX=0; int32_t mapY=0; uint32_t branchMask=0,spineFlags=0;
+ uint32_t bestFloor=1,bossKills=0; Gear pendingBossLoot{};
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

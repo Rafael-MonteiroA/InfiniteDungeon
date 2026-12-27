@@ -5,13 +5,14 @@
 #include "SaveManager.h"
 #include "Communication.h"
 #include "Mining.h"
+#include "WifiMining.h"
 using namespace dungeon;
 static Game game;
 static Renderer renderer;
 static Input input;
 static Communication communication;
 static bool info=false;
-// 0 = selection, 1 = USB, 2 = Wi-Fi information.
+// 0 = selection, 1 = USB, 2 = standalone Wi-Fi.
 static int startupMode=0;
 static uint32_t menuStarted=0;
 static void pollStartupMenu() {
@@ -25,8 +26,8 @@ static void pollStartupMenu() {
  if(uint32_t(now-changedA)>=35 && stableA!=a){stableA=a;pressA=a;}
  if(uint32_t(now-changedB)>=35 && stableB!=b){stableB=b;pressB=b;}
  if(pressA) startupMode=1;
- else if(pressB) startupMode=startupMode==2?0:2;
- if(startupMode==0 && uint32_t(now-menuStarted)>=30000) startupMode=1;
+ else if(pressB) startupMode=2;
+ if(startupMode==0 && uint32_t(now-menuStarted)>=30000) startupMode=wifiDefaultMode()?2:1;
 }
 void setup() {
  Serial.begin(115200);
@@ -47,23 +48,33 @@ void loop() {
  uint32_t now=micros(); float dt=(now-last)*0.000001f; last=now;
  if(dt>0.1f) dt=0.1f;
  accumulator+=dt; elapsed+=dt;
- communication.poll(game);
- if(startupMode!=1) {
+ if(startupMode!=2) communication.poll(game);
+ if(startupMode==0) {
   pollStartupMenu(); accumulator=0;
-  if(startupMode==1) {
+  if(startupMode!=0) {
    // Consume the selection press. Pause requires a fresh press after release.
    input.syncButtons();
    game.paused=false;
+   wifiRememberMode(startupMode==2);
+   if(startupMode==2) wifiBegin();
   }
-  if(now-renderAt>=33333) {renderAt=now;renderer.drawStartupMenu(startupMode==2);}
+  if(now-renderAt>=33333) {renderAt=now;renderer.drawStartupMenu();}
   yield();return;
  }
  input.poll(game.paused,info);
+ if(startupMode==2) wifiButtonPoll();
  miningPoll();
  while(accumulator>=Tick) {
   game.tick(Tick); accumulator-=Tick;
   if(game.checkpoint) saveProgress(game.progress);
  }
- if(now-renderAt>=33333) { renderAt=now; renderer.draw(game,elapsed,info); }
+ if(now-renderAt>=33333) {
+  renderAt=now;
+  if(startupMode==2) {
+   WifiDisplay d=wifiDisplay();
+   if(d.setup || !d.connected) renderer.drawWifiSetup(d);
+   else renderer.draw(game,elapsed,info,miningActive()?"":d.message);
+  } else renderer.draw(game,elapsed,info);
+ }
  yield();
 }

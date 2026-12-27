@@ -33,7 +33,7 @@ A LilyGO T-Display S3 calcula os nonces SHA256d. O programa no computador recebe
 
 ## Preparação no Windows
 
-Na pasta raiz do repositório, instale o PlatformIO e grave o firmware conforme a seção Firmware do README. Feche o Companion e qualquer programa que esteja usando a porta serial antes de gravar ou minerar. Na tela inicial da placa, pressione A para selecionar USB. Sem seleção, o modo USB inicia após 30 segundos.
+Na pasta raiz do repositório, instale o PlatformIO e grave o firmware conforme a seção Firmware do README. Feche o Companion e qualquer programa que esteja usando a porta serial antes de gravar ou minerar. Na tela inicial da placa, pressione A para selecionar USB. Sem seleção, o modo salvo inicia após 30 segundos.
 
 Crie um ambiente Python e instale a dependência.
 

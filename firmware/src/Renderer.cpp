@@ -11,16 +11,31 @@ namespace dungeon {
 static TFT_eSPI display;
 static TFT_eSprite canvas(&display);
 Renderer::Renderer():lcd(&display),frame(&canvas) {}
-void Renderer::drawStartupMenu(bool wifiUnavailable) {
+void Renderer::drawStartupMenu() {
  auto &s=*frame;
  s.fillSprite(0x2129); s.drawRoundRect(10,10,300,150,6,0xB48A);
  s.setTextSize(1);s.setTextColor(0xFE20,0x2129);s.setCursor(24,23);s.print("INFINITE DUNGEON");
  s.setTextColor(0xFFFF,0x2129);s.setTextSize(2);s.setCursor(24,43);
- s.print(wifiUnavailable?"Wi-Fi indisponivel":"Escolha o modo");
+ s.print("Escolha o modo");
  s.setTextSize(1);s.setTextColor(0xE5C58A,0x2129);
- s.setCursor(24,79);s.print(wifiUnavailable?"Conexao direta ainda nao instalada.":"A: USB - aguardar programa no PC");
- s.setCursor(24,97);s.print(wifiUnavailable?"A: usar USB":"B: Wi-Fi - conexao direta");
- s.setCursor(24,115);s.print(wifiUnavailable?"B: voltar":"Sem escolha, USB apos 30 segundos.");
+ s.setCursor(24,79);s.print("A: USB - Companion no PC");
+ s.setCursor(24,97);s.print("B: Wi-Fi - jogo e mineracao");
+ s.setCursor(24,115);s.print("Padrao salvo apos 30 segundos.");
+ s.pushSprite(0,0);
+}
+void Renderer::drawWifiSetup(const WifiDisplay& d) {
+ auto &s=*frame;s.fillSprite(0x2129);s.drawRoundRect(10,10,300,150,6,0xB48A);
+ s.setTextSize(1);s.setTextColor(0xFE20,0x2129);s.setCursor(22,22);s.print("INFINITE DUNGEON / WI-FI");
+ s.setTextColor(0xFFFF,0x2129);s.setTextSize(2);s.setCursor(22,40);
+ s.print(d.setup?"Configurar rede":"Conectando...");
+ s.setTextSize(1);s.setTextColor(0xE5C58A,0x2129);s.setCursor(22,68);
+ if(d.setup) {
+  s.printf("Rede: %s",d.network);s.setCursor(22,85);s.printf("Senha: %s",d.password);
+  s.setCursor(22,102);s.printf("Abra http://%s",d.address);
+  s.setCursor(22,119);s.print("No celular, conecte a rede acima.");
+ } else {
+  s.print(d.message);s.setCursor(22,94);s.print("Segure B por 3s para configurar.");
+ }
  s.pushSprite(0,0);
 }
 bool Renderer::begin() {
@@ -125,7 +140,7 @@ static void enemyArt(TFT_eSprite& s,const Enemy& e,int x,int y,float t) {
  if(e.hitFlash>0) {s.setTextColor(0xFE20);s.drawNumber(int(e.lastDamage),x-5,y-15-int(e.hitFlash*10));}
  s.fillRect(x-7,y+8,14,2,0x2106);s.fillRect(x-7,y+8,int(14*std::max(0.f,e.hp)/e.maxHp),2,0xE986);
 }
-void Renderer::draw(const Game& g,float t,bool info) {
+void Renderer::draw(const Game& g,float t,bool info,const char* wifiMessage) {
  auto &s=*frame; auto p=palettes[unsigned(g.room.biome)]; s.fillSprite(p.bg);
  for(int y=0;y<MapH;y++) for(int x=0;x<MapW;x++) drawTile(s,g,p,x,y,t);
  for(uint8_t d:{uint8_t(West),uint8_t(East),uint8_t(North),uint8_t(South)}) if(g.room.doors&d) doorArt(s,d,p);
@@ -189,6 +204,10 @@ void Renderer::draw(const Game& g,float t,bool info) {
   s.setCursor(58,66);s.printf("Floor %lu  Chapter %lu",(unsigned long)(g.progress.mapX+1),(unsigned long)(g.progress.mapX/10+1));
   s.setCursor(58,83);s.printf("Gold %lu  Potions %lu",(unsigned long)g.progress.gold,(unsigned long)g.progress.potions);
   s.setCursor(58,104);s.print("BOOT: close info");
+ }
+ if(wifiMessage && wifiMessage[0]) {
+  s.fillRect(0,151,320,15,p.bg);s.setTextColor(0xFE20,p.bg);
+  s.setCursor(5,155);s.print(wifiMessage);
  }
  s.pushSprite(0,0);
 }

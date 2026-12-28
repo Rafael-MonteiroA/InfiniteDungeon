@@ -3,10 +3,14 @@
 #include <Preferences.h>
 #include <cstring>
 #include <algorithm>
+#include <utility>
 #ifdef ARDUINO
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <esp_partition.h>
+#elif defined(DUNGEON_TEST_FILES)
+#include <map>
+#include <string>
 #endif
 namespace dungeon {
 constexpr int LegacyGearCapacity=12;
@@ -50,6 +54,10 @@ static size_t maxSaveSize() {
 }
 struct FileReference {uint32_t version,sequence,checksum;};
 struct Loaded {uint32_t sequence=0;Progress progress;};
+static uint32_t lastSequence=0;
+static bool sequenceKnown=false;
+static const char* storageError="none";
+const char* saveErrorName() {return storageError;}
 static bool mountInventoryStore(bool allowFormat) {
 #ifdef ARDUINO
  static int state=0;
@@ -73,6 +81,10 @@ static bool mountInventoryStore(bool allowFormat) {
 #endif
  return false;
 }
+#ifdef DUNGEON_TEST_FILES
+static std::map<std::string,std::vector<uint8_t>> testFiles;
+static bool testFileWriteFailure=false;
+#endif
 static const char* inventoryPath(const char* key) {return key[0]=='a'?"/dungeon-save-a.bin":"/dungeon-save-b.bin";}
 static bool readInventoryFile(const char* key,std::vector<uint8_t>& bytes) {
 #ifdef ARDUINO
@@ -80,6 +92,9 @@ static bool readInventoryFile(const char* key,std::vector<uint8_t>& bytes) {
  File f=LittleFS.open(inventoryPath(key),"r");
  if(!f || f.size()>maxSaveSize())return false;
  bytes.resize(f.size());return f.read(bytes.data(),bytes.size())==bytes.size();
+#elif defined(DUNGEON_TEST_FILES)
+ auto it=testFiles.find(key);if(it==testFiles.end())return false;
+ bytes=it->second;return true;
 #else
  (void)key;(void)bytes;return false;
 #endif
@@ -91,6 +106,9 @@ static bool writeInventoryFile(const char* key,const std::vector<uint8_t>& bytes
  if(!f)return false;
  size_t written=f.write(bytes.data(),bytes.size());f.flush();f.close();
  return written==bytes.size();
+#elif defined(DUNGEON_TEST_FILES)
+ if(testFileWriteFailure)return false;
+ testFiles[key]=bytes;return true;
 #else
  (void)key;(void)bytes;return false;
 #endif
@@ -266,16 +284,26 @@ static bool read(Preferences& n,const char* key,Loaded& r) {
  if(old) r.progress.bestFloor=std::max(1u,r.progress.mapX+1);
  return r.progress.level>=1 && r.progress.level<=10000;
 }
+static bool readFileSlot(const char* key,Loaded& result) {
+ std::vector<uint8_t> bytes;
+ return readInventoryFile(key,bytes) && decodeV12(bytes,result);
+}
 bool loadProgress(Progress& p) {
- Preferences n; if(!n.begin("dungeon",true)) return false;
- Loaded a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b); n.end();
- if(!va&&!vb) return false;
- p=(!vb||(va&&a.sequence>=b.sequence))?a.progress:b.progress; return true;
+ Loaded best{},candidate{};bool found=false;
+ auto consider=[&](bool valid) {
+  if(valid && (!found || candidate.sequence>best.sequence)) {best=std::move(candidate);found=true;}
+  candidate=Loaded{};
+ };
+ Preferences n;
+ if(n.begin("dungeon",true)) {consider(read(n,"a",candidate));consider(read(n,"b",candidate));n.end();}
+ consider(readFileSlot("a",candidate));consider(readFileSlot("b",candidate));
+ sequenceKnown=true;lastSequence=found?best.sequence:0;
+ if(!found)return false;
+ p=std::move(best.progress);return true;
 }
 bool saveProgress(const Progress& p) {
- Preferences n; if(!n.begin("dungeon",false)) return false;
- Loaded a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b);
- uint32_t seq=va?a.sequence:0; if(vb&&b.sequence>seq) seq=b.sequence;
+ if(!sequenceKnown) {Progress ignored;loadProgress(ignored);}
+ uint32_t seq=lastSequence;
  HeaderV16 v16{};HeaderV15 &newer=v16.base;HeaderV12 &h=newer.base.base;
  h.version=16;h.sequence=seq+1;h.progress=encodeV11(p);v16.sideFlags=p.sideFlags;v16.portalShards=p.portalShards;v16.portalAttunement=p.portalAttunement;
  std::copy(p.companionXp,p.companionXp+3,v16.companionXp);
@@ -301,19 +329,33 @@ bool saveProgress(const Progress& p) {
  for(const auto &m:mods) {memcpy(bytes.data()+offset,&m,sizeof(m));offset+=sizeof(m);}
  uint32_t checksum=hash(bytes.data(),size);memcpy(bytes.data()+size-4,&checksum,4);
  const char* key=(h.sequence%2)?"a":"b";
- size_t written=0;
- if(count>40 && writeInventoryFile(key,bytes)) {
-  FileReference ref{13,h.sequence,0};ref.checksum=hash(&ref,sizeof(ref));
-  written=n.putBytes(key,&ref,sizeof(ref))==sizeof(ref)?size:0;
- } else written=n.putBytes(key,bytes.data(),size);
- n.end();return written==size;
+ // Each save is written to the inactive slot and verified before it becomes current.
+ // Scanning both slots on boot avoids a dependency on free NVS entries.
+ if(writeInventoryFile(key,bytes)) {
+  std::vector<uint8_t> verify;
+  if(!readInventoryFile(key,verify) || verify!=bytes) {storageError="file_verify_failed";return false;}
+  lastSequence=h.sequence;storageError="none";return true;
+ }
+ // Retain compatibility with boards where the filesystem is unavailable.
+ Preferences n;
+ if(!n.begin("dungeon",false)) {storageError="storage_unavailable";return false;}
+ size_t written=n.putBytes(key,bytes.data(),size);n.end();
+ if(written!=size) {storageError="storage_full_or_unavailable";return false;}
+ lastSequence=h.sequence;storageError="none";return true;
 }
 bool clearProgress() {
+#ifdef ARDUINO
+ if(!mountInventoryStore(true))return false;
+ for(const char* key:{"a","b"}) {
+  const char* path=inventoryPath(key);
+  if(LittleFS.exists(path) && !LittleFS.remove(path))return false;
+ }
+#elif defined(DUNGEON_TEST_FILES)
+ testFiles.clear();
+#endif
  Preferences n; if(!n.begin("dungeon",false)) return false;
  bool ok=n.clear(); n.end();
-#ifdef ARDUINO
- if(ok && mountInventoryStore(false)){LittleFS.remove(inventoryPath("a"));LittleFS.remove(inventoryPath("b"));}
-#endif
+ if(ok) {lastSequence=0;sequenceKnown=true;storageError="none";}
  return ok;
 }
 }

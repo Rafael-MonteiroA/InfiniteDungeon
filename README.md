@@ -2,9 +2,19 @@
 
 RPG automático em pixel art para a LilyGO T-Display S3. O herói explora salas, enfrenta chefes e evolui com equipamentos, habilidades, companheiros e relíquias.
 
-## Companion 0.9.24
+## Correção de salvamento 0.9.25
 
-O inventário separa os equipamentos em uso da mochila. Selecione uma categoria para ver apenas as peças guardadas daquele tipo, com filtro opcional de raridade. Esta alteração visual funciona com o firmware 0.9.23.
+A LilyGO grava os checkpoints em dois arquivos alternados no LittleFS e verifica cada gravação. Isso evita travar quando a NVS fica sem espaço. Os saves antigos são lidos e continuam migrando durante a gravação. Se o arquivo mais recente falhar na verificação, o firmware carrega o checkpoint anterior íntegro.
+
+A correção foi instalada e conferida na placa. O progresso, o inventário e os equipamentos foram mantidos após reiniciar.
+
+## Companion 0.9.25
+
+O aplicativo informa a causa quando a placa rejeita ou não consegue verificar um salvamento. A tela da jornada continua pausada durante novas tentativas automáticas.
+
+[**Infinite Dungeon Companion 0.9.25 para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.25/Infinite-Dungeon-Companion-0.9.25-windows-x64.zip)
+
+Extraia o ZIP e abra o executável. O aplicativo requer Microsoft WebView2 Runtime.
 
 ## Companion 0.9.23
 
@@ -48,11 +58,6 @@ Cada sala de chefe tem 30% de chance de gerar um chefe especial. Os chefes das f
 
 No modo AFK, o ateliê distribui pontos de habilidade, funde três equipamentos do mesmo tipo e raridade usando uma essência e melhora peças equipadas com ouro. Ele mantém 24 de ouro em reserva e verifica melhorias a cada cinco segundos. O filtro de raridade continua ativo. A árvore inclui talentos que aumentam as chances de itens secretos e cósmicos de chefes e relíquias.
 
-## Baixar o aplicativo
-
-[**Infinite Dungeon Companion 0.9.24 para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.24/Infinite-Dungeon-Companion-0.9.24-windows-x64.zip)
-
-Extraia o ZIP e abra o executável. O aplicativo requer Microsoft WebView2 Runtime.
 
 ## Usar a LilyGO
 

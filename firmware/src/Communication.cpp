@@ -178,7 +178,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.23";
+  data["protocol"]="1.0"; data["firmware"]="0.9.25";
   data["uptimeMs"]=millis();data["loopStackFree"]=uxTaskGetStackHighWaterMark(nullptr);
   data["resetReason"]=int(esp_reset_reason()); data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
@@ -200,7 +200,7 @@ void Communication::respond(Game& g,const char* line) {
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
   data["bestFloor"]=g.progress.bestFloor; data["bossKills"]=g.progress.bossKills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
-  data["paused"]=g.paused;data["saveFailed"]=g.saveFailed; data["state"]=g.moodName(); data["profile"]=int(g.profile);
+  data["paused"]=g.paused;data["saveFailed"]=g.saveFailed;data["saveError"]=saveErrorName(); data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
   data["roomType"]=roomTypeName(g.room.type); data["mapX"]=g.progress.mapX; data["mapY"]=g.progress.mapY;
   data["specialBoss"]=(g.room.type==RoomType::Boss || g.room.type==RoomType::PortalBoss) && g.room.enemies[0].kind==Kind::Sovereign;

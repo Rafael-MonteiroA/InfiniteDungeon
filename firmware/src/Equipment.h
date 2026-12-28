@@ -15,10 +15,13 @@ bool discardGear(Progress&,uint32_t id);
 constexpr uint32_t PotionPrice=12, GearPrice=35, MaxGearPower=10, MaxPotions=99;
 bool awardBossLoot(Progress&,uint32_t floor);
 bool claimBossLoot(Progress&);
+bool exchangePortalReward(Progress&);
+bool attunePortal(Progress&);
 uint32_t upgradePrice(const Gear&);
 // Combat power includes the intrinsic bonus of high-rarity equipment.
 uint32_t effectivePower(const Gear&);
 bool buyPotion(Progress&);
+uint32_t buyMaxPotions(Progress&);
 bool buyGear(Progress&);
 bool upgradeGear(Progress&,uint32_t id);
 int gearBonus(const Progress&,GearKind);

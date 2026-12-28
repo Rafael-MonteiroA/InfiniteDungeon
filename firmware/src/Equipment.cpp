@@ -156,7 +156,21 @@ bool awardBossLoot(Progress& p,uint32_t floor) {
  claimBossLoot(p);
  return true;
 }
-static uint32_t gearRoll(const Progress& p,uint32_t salt) {
+bool attunePortal(Progress& p) {
+ if(p.portalAttunement>=10 || p.portalShards<3+p.portalAttunement)return false;
+ p.portalShards-=3+p.portalAttunement;p.portalAttunement++;return true;
+  }
+  bool exchangePortalReward(Progress& p) {
+   if(p.portalShards<3 || (!p.autoGear && !inventoryHasSpace(p)))return false;
+   uint32_t v=p.seed^(p.nextGearId*2654435761u)^(p.portalShards*2246822519u);
+   v^=v>>16;v*=0x7feb352du;v^=v>>15;v*=0x846ca68bu;v^=v>>16;
+   uint32_t roll=v%100,rarity=roll<80?5:roll<98?6:7;
+   Gear reward={p.nextGearId++,(v>>8)%GearSlots,rarity,rarity+1};
+   if(p.autoGear)receiveAutomatic(p,reward);
+   else {Gear* slot=vacantGear(p);if(!slot){p.nextGearId--;return false;}*slot=reward;}
+   p.portalShards-=3;return true;
+  }
+  static uint32_t gearRoll(const Progress& p,uint32_t salt) {
  uint32_t v=p.seed^(salt*2654435761u); v^=v>>16; v*=2246822519u; v^=v>>13; return v;
 }
 static uint32_t gearRarity(const Progress& p,uint32_t v) {
@@ -202,6 +216,11 @@ uint32_t upgradePrice(const Gear& g) {
 bool buyPotion(Progress& p) {
  if(p.gold<PotionPrice || p.potions>=MaxPotions) return false;
  p.gold-=PotionPrice; p.potions++; return true;
+}
+uint32_t buyMaxPotions(Progress& p) {
+ if(p.potions>=MaxPotions)return 0;
+ uint32_t count=std::min(MaxPotions-p.potions,p.gold/PotionPrice);
+ p.potions+=count;p.gold-=count*PotionPrice;return count;
 }
 bool buyGear(Progress& p) {
  if(p.gold<GearPrice) return false;

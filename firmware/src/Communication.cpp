@@ -132,6 +132,25 @@ void Communication::respond(Game& g,const char* line) {
    else {g=Game{};g.begin(fresh);}
   }
  }
+ else if(!strcmp(type,"ATTUNE_PORTAL")) {
+  if(!attunePortal(g.progress)){ok=false;out["error"]="portal_attunement_unavailable";}
+  else if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}
+ }
+ else if(!strcmp(type,"EXCHANGE_PORTAL")) {
+  if(!exchangePortalReward(g.progress)){ok=false;out["error"]="portal_exchange_unavailable";}
+  else if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}
+ }
+ else if(!strcmp(type,"CRAFT_COMPANION_ACCESSORY") || !strcmp(type,"EQUIP_COMPANION_ACCESSORY") || !strcmp(type,"UPGRADE_COMPANION_GEAR")) {
+  uint32_t id=req["payload"]["id"]|0u, accessory=req["payload"]["accessory"]|0u;
+  bool changed=!strcmp(type,"CRAFT_COMPANION_ACCESSORY")?craftCompanionAccessory(g.progress,id,accessory):
+   !strcmp(type,"EQUIP_COMPANION_ACCESSORY")?equipCompanionAccessory(g.progress,id,accessory):upgradeCompanionGear(g.progress,id);
+  if(!changed){ok=false;out["error"]="companion_gear_unavailable";}
+  else if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}
+ }
+ else if(!strcmp(type,"SET_COMPANION_MISSION")) {
+  if(!setCompanionMission(g.progress,req["payload"]["id"]|0u,req["payload"]["start"]|false)) {ok=false;out["error"]="companion_mission_unavailable";}
+  else if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}
+ }
  else if(!strcmp(type,"SET_COMPANION")) {
   if(!selectCompanion(g.progress,req["payload"]["id"]|99u)) {ok=false;out["error"]="invalid_companion";}
   else saveProgress(g.progress);
@@ -159,11 +178,21 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.20"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.23";
+  data["uptimeMs"]=millis();data["loopStackFree"]=uxTaskGetStackHighWaterMark(nullptr);
+  data["resetReason"]=int(esp_reset_reason()); data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
   data["fragments"]=g.progress.fragments;
   data["autoGear"]=bool(g.progress.autoGear);
   data["workshopRevision"]=g.workshopRevision;data["skillPoints"]=availablePoints(g.progress);
+  JsonArray levels=data["companionLevels"].to<JsonArray>();
+  JsonArray gear=data["companionGear"].to<JsonArray>();
+  JsonArray missions=data["companionMissions"].to<JsonArray>();
+  for(unsigned id=1;id<=3;id++){levels.add(companionLevel(g.progress,id));gear.add(g.progress.companionGear[id-1]);missions.add(g.progress.companionMission[id-1]);}
+  data["portalShards"]=g.progress.portalShards;data["companionMaterials"]=g.progress.companionMaterials;
+  JsonArray accessories=data["companionAccessories"].to<JsonArray>();
+  JsonArray equippedAccessories=data["companionAccessory"].to<JsonArray>();
+  for(unsigned i=0;i<3;i++){accessories.add(g.progress.companionAccessories[i]);equippedAccessories.add(g.progress.companionAccessory[i]);}
   data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;
   data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
@@ -174,7 +203,7 @@ void Communication::respond(Game& g,const char* line) {
   data["paused"]=g.paused;data["saveFailed"]=g.saveFailed; data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
   data["roomType"]=roomTypeName(g.room.type); data["mapX"]=g.progress.mapX; data["mapY"]=g.progress.mapY;
-  data["specialBoss"]=g.room.type==RoomType::Boss && g.room.enemies[0].kind==Kind::Sovereign;
+  data["specialBoss"]=(g.room.type==RoomType::Boss || g.room.type==RoomType::PortalBoss) && g.room.enemies[0].kind==Kind::Sovereign;
   data["requestedDoor"]=g.requestedDoor;
   data["appearance"]=g.progress.appearance;
   JsonArray looks=data["appearances"].to<JsonArray>();
@@ -189,7 +218,9 @@ void Communication::respond(Game& g,const char* line) {
   }
   tiles[TileCount]=0; data["tiles"]=String(tiles); data["width"]=MapW; data["height"]=MapH;
   data["x"]=g.progress.mapX; data["y"]=g.progress.mapY; data["type"]=roomTypeName(g.room.type);
-  data["doors"]=g.room.doors; data["heroX"]=int(g.hero.x/TileSize); data["heroY"]=int(g.hero.y/TileSize);
+  data["doors"]=g.room.doors;data["routes"]=g.availableDoors();
+  data["biome"]=biomeName(g.room.biome);
+  data["event"]=!g.room.eventResolved && (g.room.type==RoomType::Shrine || g.room.type==RoomType::Merchant || g.room.type==RoomType::Challenge); data["heroX"]=int(g.hero.x/TileSize); data["heroY"]=int(g.hero.y/TileSize);
   data["companion"]=g.room.foundCompanion;
   data["companionX"]=int(g.room.companionX/TileSize); data["companionY"]=int(g.room.companionY/TileSize);
   data["chest"]=g.room.hasChest&&!g.room.chestOpen; data["chestX"]=int(g.room.chestX/TileSize); data["chestY"]=int(g.room.chestY/TileSize);
@@ -215,11 +246,16 @@ void Communication::respond(Game& g,const char* line) {
   if(!unlockSkill(g.progress,req["payload"]["id"]|99u)) { ok=false; out["error"]="skill_unavailable"; }
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_MARKET")) {
+  data["portalShards"]=g.progress.portalShards;data["portalAttunement"]=g.progress.portalAttunement;
   data["potionPrice"]=PotionPrice; data["gearPrice"]=GearPrice;
   data["maxPotions"]=MaxPotions; data["maxPower"]=MaxGearPower;
   data["gearSpace"]=g.progress.autoGear || inventoryHasSpace(g.progress);
   JsonArray upgrades=data["upgrades"].to<JsonArray>();
   // Current clients receive upgrade prices with each inventory page.
+ } else if(!strcmp(type,"BUY_MAX_POTIONS")) {
+  uint32_t count=buyMaxPotions(g.progress);
+  if(!count){ok=false;out["error"]="purchase_unavailable";}
+  else {data["purchased"]=count;if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}}
  } else if(!strcmp(type,"BUY_POTION") || !strcmp(type,"BUY_GEAR") || !strcmp(type,"UPGRADE_GEAR")) {
   bool changed=!strcmp(type,"BUY_POTION") ? buyPotion(g.progress)
    :!strcmp(type,"BUY_GEAR") ? buyGear(g.progress)

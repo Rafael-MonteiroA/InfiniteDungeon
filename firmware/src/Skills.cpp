@@ -78,7 +78,7 @@ bool autoSpendSkills(Progress& p) {
  return changed;
 }
 const char* biomeName(Biome b) {
- static const char* names[]={"Forgotten Crypt","Dark Cavern","Ancient Castle","Infernal Depths","Frozen Dungeon"};
- auto i=static_cast<unsigned>(b); return i<5?names[i]:"Unknown";
+ static const char* names[]={"Forgotten Crypt","Dark Cavern","Ancient Castle","Infernal Depths","Frozen Dungeon","Floresta Amaldicoada","Abismo Cristalino","Ruinas Celestiais","Reino Sombrio"};
+ auto i=static_cast<unsigned>(b); return i<9?names[i]:"Unknown";
 }
 }

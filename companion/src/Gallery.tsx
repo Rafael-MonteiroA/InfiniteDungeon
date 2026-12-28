@@ -10,26 +10,37 @@ const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:
 function bonus(g:Gear){return (g.effectivePower??g.power)*(g.kind===0||g.kind===3?2:1);}
 function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
 export function Gallery({items,capacity,appearance,classId,autoGear,onEquip,onRemove,onDiscard}:Props){
+ const [category,setCategory]=useState(0);
  const [filter,setFilter]=useState('all');
  const [pendingDelete,setPendingDelete]=useState<number|null>(null);
  const [deleting,setDeleting]=useState(false);
  const equipped=items.filter(i=>i.equipped);
- const shown=items.filter(i=>filter==='all'||filter==='equipped'&&i.equipped||i.rarity===filter);
+ const stored=items.filter(i=>!i.equipped);
+ const shown=stored.filter(i=>i.kind===category&&(filter==='all'||i.rarity===filter));
  const weapon=classId===2?'Adagas':classId===3?'Cajado':'Espada';
+ const categories=[classId===2?'Adagas':classId===3?'Cajados':'Espadas','Elmos','Armaduras','Botas','Acessórios'];
  const artFor=(k:number)=>k===0?(classId===2?'daggers':classId===3?'staff':'weapon'):art[k];
  return <section className="gallery"><div className="eyebrow">ARSENAL</div><h2>Herói e equipamentos</h2>
+ <h3 className="inventory-heading">Equipados</h3>
  <div className="loadout"><div className="portrait"><HeroArt appearance={appearance} classId={classId} equippedKinds={equipped.map(i=>i.kind)}/><small>HERÓI</small></div>
  <div className="slots">{kinds.map((name,k)=>{const item=equipped.find(i=>i.kind===k);return <div className="slot" key={k}>
- <PixelArt kind={artFor(k)} rarity={item?.rarity} size={38}/><span><b>{k===0?weapon:name}</b><small>{item?'+​'+bonus(item)+' '+stat(k):'Vazio'}</small></span>
+ <PixelArt kind={artFor(k)} rarity={item?.rarity} size={38}/><span><b>{item?(item.name||(k===0?weapon:name)):(k===0?weapon:name)}</b><small>{item?(rarityNames[item.rarity]||item.rarity)+' · +'+bonus(item)+' '+stat(k):'Espaço vazio'}</small></span>
  {item&&!autoGear&&<button onClick={()=>onRemove(k)}>Remover</button>}</div>})}</div></div>
  {equipped.some(i=>i.set)&&<div className="skill-grid">{setNames.slice(1).map((name,n)=>{
   const count=equipped.filter(i=>i.set===n+1).length;
   return count>0&&<div className="skill-card" key={name}><b>Conjunto {name} · {count}/5</b>
    {setBonuses[n+1].map((b,j)=><small key={b}>{count>=(j===0?2:4)?'◆':'◇'} {b}</small>)}</div>;
  })}</div>}
- <div className="gallery-head"><div><h3>Inventário</h3><small>{capacity===undefined?items.length+' itens':items.length+' / '+capacity+' espaços'}</small></div>
- <select aria-label="Filtrar inventário" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos os itens</option><option value="equipped">Equipados</option>
+ <div className="gallery-head"><div><h3 className="inventory-heading">Mochila</h3><small>{capacity===undefined?items.length+' itens':items.length+' / '+capacity+' espaços'}</small></div>
+ <select aria-label="Filtrar por raridade" value={filter} onChange={e=>{setFilter(e.target.value);setPendingDelete(null);}}>
+ <option value="all">Todas as raridades</option>
  {Object.entries(rarityNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
+ <div className="inventory-categories" role="group" aria-label="Categorias de equipamentos">
+ {categories.map((name,k)=><button key={k} className={'inventory-category '+(category===k?'selected':'')}
+ aria-pressed={category===k} onClick={()=>{setCategory(k);setPendingDelete(null);}}>
+ <PixelArt kind={artFor(k)} size={36}/><span><b>{name}</b><small>{stored.filter(i=>i.kind===k).length} guardados</small></span>
+ </button>)}</div>
+ <div className="inventory-category-title"><h3>{categories[category]}</h3><small>{shown.length} exibido(s)</small></div>
  <div className="item-grid">{shown.map(item=>{const current=equipped.find(i=>i.kind===item.kind);
  const delta=bonus(item)-(current?bonus(current):0);
  return <article className="item-card" key={item.id} style={{'--rarity':rarityColor(item.rarity)} as React.CSSProperties}>
@@ -48,7 +59,7 @@ export function Gallery({items,capacity,appearance,classId,autoGear,onEquip,onRe
  <button className="danger" disabled={deleting} onClick={async()=>{setDeleting(true);try{if(await onDiscard(item.id))setPendingDelete(null);}finally{setDeleting(false);}}}>Confirmar</button>
  <button disabled={deleting} onClick={()=>setPendingDelete(null)}>Cancelar</button></div></div>}
  </article>})}</div>
- {!shown.length&&<p>{items.length?'Nenhum item neste filtro.':'Encontre equipamentos nos baús durante a exploração.'}</p>}
+ {!shown.length&&<p>{stored.some(i=>i.kind===category)?'Nenhum item desta raridade na categoria.':'Nenhum item guardado nesta categoria.'}</p>}
  </section>;
 }
 export function FieldGuide({level,room,kills}:{level:number,room:number,kills:number}){

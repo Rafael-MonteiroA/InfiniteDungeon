@@ -176,7 +176,7 @@ bool beginWork(const Work& w) {
  return miningJob(h.c_str(),t.c_str(),0);
 }
 void poolSession(const Settings& s,Client& client) {
- JsonDocument sub;sub.add("InfiniteDungeon/0.9.20");
+ JsonDocument sub;sub.add("InfiniteDungeon/0.9.23");
  JsonDocument auth;auth.add(s.user);auth.add(s.workerPass);
  if(!send(client,1,"mining.subscribe",sub)||!send(client,2,"mining.authorize",auth)) return;
  String extra1,line,pendingNotify;unsigned extraSize=0;uint64_t counter=0;

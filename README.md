@@ -2,9 +2,27 @@
 
 RPG automático em pixel art para a LilyGO T-Display S3. O herói explora salas, enfrenta chefes e evolui com equipamentos, habilidades, companheiros e relíquias.
 
+## Companion 0.9.24
+
+O inventário separa os equipamentos em uso da mochila. Selecione uma categoria para ver apenas as peças guardadas daquele tipo, com filtro opcional de raridade. Esta alteração visual funciona com o firmware 0.9.23.
+
+## Companion 0.9.23
+
+O aplicativo recebeu uma revisão visual com navegação por Jornada, Oficina e Sistema, novos painéis e controles. Em **Mercado e forja**, a fusão mostra os sprites e pode selecionar automaticamente duas peças do mesmo tipo e raridade da primeira. Peças equipadas, encantadas ou cósmicas ficam fora da seleção.
+
+**Comprar máximo** adquire de uma vez a quantidade de poções permitida pelo ouro disponível e pelo limite de 99 poções. A operação requer firmware 0.9.23.
+
+## Exploração e companheiros
+
+A versão 0.9.21 adiciona passagens secretas reveladas após o combate e portais dimensionais com três salas. O guardião do portal deixa um fragmento dimensional. No mercado, troque fragmentos por equipamentos ou ressonância permanente de vida.
+
+Santuários, mercadores e desafios são resolvidos automaticamente. Chefes podem usar escudos, regeneração, invocações e uma fase de fúria. A floresta amaldiçoada, o abismo cristalino, as ruínas celestiais e o reino sombrio aparecem a partir dos capítulos 6 a 9.
+
+Companheiros ganham experiência ao vencer inimigos e evoluem visualmente nos níveis 5 e 15. Crie e melhore acessórios com materiais obtidos de elites, desafios e missões. As missões duram cinco transições de sala e retiram temporariamente o companheiro da equipe.
+
 ## Equipamentos e descarte
 
-Na versão 0.9.20, cada equipamento recebe um atributo natural compatível com seu tipo e pode pertencer a um conjunto. Dois e quatro equipamentos do mesmo conjunto ativam bônus. Peças antigas também recebem atributos calculados a partir de seus identificadores.
+Desde a versão 0.9.20, cada equipamento recebe um atributo natural compatível com seu tipo e pode pertencer a um conjunto. Dois e quatro equipamentos do mesmo conjunto ativam bônus. Peças antigas também recebem atributos calculados a partir de seus identificadores.
 
 Chefes comuns deixam um fragmento e chefes especiais deixam três. Em **Mercado e forja**, use um fragmento para trocar o encantamento ou dois para encaixar uma gema. A raridade determina a força e a chance da tentativa. Uma falha consome os fragmentos e preserva a peça. Encantamentos e gemas bem-sucedidos ficam protegidos da fusão e da exclusão automática do modo AFK.
 
@@ -32,7 +50,7 @@ No modo AFK, o ateliê distribui pontos de habilidade, funde três equipamentos 
 
 ## Baixar o aplicativo
 
-[**Infinite Dungeon Companion para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.20/Infinite-Dungeon-Companion-0.9.20-windows-x64.zip)
+[**Infinite Dungeon Companion 0.9.24 para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.24/Infinite-Dungeon-Companion-0.9.24-windows-x64.zip)
 
 Extraia o ZIP e abra o executável. O aplicativo requer Microsoft WebView2 Runtime.
 

@@ -42,8 +42,11 @@ struct RecordV11 {uint32_t version,sequence;ProgressV11 progress;uint32_t checks
 struct HeaderV12 {uint32_t version,sequence;ProgressV11 progress;uint32_t extraCount;};
 struct HeaderV14 {HeaderV12 base;uint32_t skillHigh;};
 struct HeaderV15 {HeaderV14 base;uint32_t fragments,forgeAttempts,modCount;};
+struct HeaderV16 {HeaderV15 base;uint32_t sideFlags,portalShards,portalAttunement;
+ uint32_t companionXp[3],companionGear[3],companionMission[3],companionMaterials;
+ uint32_t companionAccessories[3],companionAccessory[3];};
 static size_t maxSaveSize() {
- return sizeof(HeaderV15)+size_t(inventoryCapacity(10000))*(sizeof(Gear)+sizeof(GearMod))+4;
+ return sizeof(HeaderV16)+size_t(inventoryCapacity(10000))*(sizeof(Gear)+sizeof(GearMod))+4;
 }
 struct FileReference {uint32_t version,sequence,checksum;};
 struct Loaded {uint32_t sequence=0;Progress progress;};
@@ -152,8 +155,12 @@ static bool decodeV12(const std::vector<uint8_t>& bytes,Loaded& r) {
  if(len<sizeof(HeaderV12)+4 || len>maxSaveSize())return false;
   HeaderV12 h{};uint32_t checksum=0;
   memcpy(&h,bytes.data(),sizeof(h));memcpy(&checksum,bytes.data()+len-4,4);
-  size_t headerSize=sizeof(h);uint32_t high=0;HeaderV15 newest{};
-  if(h.version==15) {
+  size_t headerSize=sizeof(h);uint32_t high=0;HeaderV15 newest{};HeaderV16 v16{};
+  if(h.version==16) {
+   if(len<sizeof(HeaderV16)+4)return false;
+   memcpy(&v16,bytes.data(),sizeof(v16));newest=v16.base;
+   high=newest.base.skillHigh;headerSize=sizeof(v16);
+  } else if(h.version==15) {
    if(len<sizeof(HeaderV15)+4)return false;
    memcpy(&newest,bytes.data(),sizeof(newest));high=newest.base.skillHigh;headerSize=sizeof(newest);
   } else if(h.version==14) {
@@ -169,8 +176,15 @@ static bool decodeV12(const std::vector<uint8_t>& bytes,Loaded& r) {
    r.progress.gear.resize(LegacyGearCapacity+h.extraCount);
    for(uint32_t i=0;i<h.extraCount;i++)memcpy(&r.progress.gear[LegacyGearCapacity+i],bytes.data()+headerSize+i*sizeof(Gear),sizeof(Gear));
   }
-  if(h.version==15) {
+  if(h.version>=15) {
    r.progress.fragments=newest.fragments;r.progress.forgeAttempts=newest.forgeAttempts;
+   if(h.version==16){r.progress.sideFlags=v16.sideFlags;r.progress.portalShards=v16.portalShards;r.progress.portalAttunement=std::min(10u,v16.portalAttunement);
+    std::copy(v16.companionXp,v16.companionXp+3,r.progress.companionXp);
+    std::copy(v16.companionGear,v16.companionGear+3,r.progress.companionGear);
+    std::copy(v16.companionMission,v16.companionMission+3,r.progress.companionMission);
+    r.progress.companionMaterials=v16.companionMaterials;
+    std::copy(v16.companionAccessories,v16.companionAccessories+3,r.progress.companionAccessories);
+    std::copy(v16.companionAccessory,v16.companionAccessory+3,r.progress.companionAccessory);}
    size_t pos=headerSize+size_t(h.extraCount)*sizeof(Gear);
    for(uint32_t i=0;i<newest.modCount;i++) {
     GearMod mod{};memcpy(&mod,bytes.data()+pos,sizeof(mod));pos+=sizeof(mod);
@@ -262,7 +276,14 @@ bool saveProgress(const Progress& p) {
  Preferences n; if(!n.begin("dungeon",false)) return false;
  Loaded a{},b{}; bool va=read(n,"a",a),vb=read(n,"b",b);
  uint32_t seq=va?a.sequence:0; if(vb&&b.sequence>seq) seq=b.sequence;
- HeaderV15 newer{};HeaderV12 &h=newer.base.base;h.version=15;h.sequence=seq+1;h.progress=encodeV11(p);
+ HeaderV16 v16{};HeaderV15 &newer=v16.base;HeaderV12 &h=newer.base.base;
+ h.version=16;h.sequence=seq+1;h.progress=encodeV11(p);v16.sideFlags=p.sideFlags;v16.portalShards=p.portalShards;v16.portalAttunement=p.portalAttunement;
+ std::copy(p.companionXp,p.companionXp+3,v16.companionXp);
+ std::copy(p.companionGear,p.companionGear+3,v16.companionGear);
+ std::copy(p.companionMission,p.companionMission+3,v16.companionMission);
+ v16.companionMaterials=p.companionMaterials;
+ std::copy(p.companionAccessories,p.companionAccessories+3,v16.companionAccessories);
+ std::copy(p.companionAccessory,p.companionAccessory+3,v16.companionAccessory);
  newer.base.skillHigh=uint32_t(p.skillMask>>32);newer.fragments=p.fragments;newer.forgeAttempts=p.forgeAttempts;
  size_t count=0;for(const auto &g:p.gear)if(g.id)count++;
  h.extraCount=count>LegacyGearCapacity?count-LegacyGearCapacity:0;
@@ -271,9 +292,9 @@ bool saveProgress(const Progress& p) {
   for(const auto &g:p.gear) if(g.id==m.id) {mods.push_back(m);break;}
  }
  newer.modCount=mods.size();
- size_t size=sizeof(newer)+size_t(h.extraCount)*sizeof(Gear)+mods.size()*sizeof(GearMod)+4;
- std::vector<uint8_t> bytes(size);memcpy(bytes.data(),&newer,sizeof(newer));
- size_t seen=0,offset=sizeof(newer);
+ size_t size=sizeof(v16)+size_t(h.extraCount)*sizeof(Gear)+mods.size()*sizeof(GearMod)+4;
+ std::vector<uint8_t> bytes(size);memcpy(bytes.data(),&v16,sizeof(v16));
+ size_t seen=0,offset=sizeof(v16);
  for(const auto &g:p.gear) if(g.id && seen++>=LegacyGearCapacity) {
   memcpy(bytes.data()+offset,&g,sizeof(g));offset+=sizeof(g);
  }

@@ -9,6 +9,8 @@
 #include "Diagnostics.h"
 #include "Dashboard.h"
 #include "Equipment.h"
+// Saving and migrating a full inventory uses nested calls on the Arduino loop task.
+SET_LOOP_TASK_STACK_SIZE(32768);
 using namespace dungeon;
 static Game game;
 static Renderer renderer;

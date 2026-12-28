@@ -15,6 +15,7 @@ public:
  void tick(float dt);
  void restartRoom(uint8_t entrance=0);
  bool requestDoor(uint8_t door);
+ uint8_t availableDoors() const;
  const char* moodName() const;
 }; 
 }

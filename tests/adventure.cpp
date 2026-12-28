@@ -48,7 +48,7 @@ int main() {
   Room boss=generateRoom(seed,9); special+=boss.enemies[0].kind==Kind::Sovereign;
   Room room=generateRoom(seed,1); unsigned n=0;
   for(int i=0;i<room.enemyCount;i++) n+=room.enemies[i].elite;
-  assert(n<=1); elite+=n;
+  assert(n<=1); if(room.type==RoomType::Elite)elite+=n;
  }
  assert(special>5700 && special<6300 && elite>850 && elite<1150);
  for(unsigned seed=1;seed<=1000;seed++) assert(generateRoom(seed,39).enemies[0].kind==Kind::Sovereign);

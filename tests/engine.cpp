@@ -51,7 +51,11 @@ int main() {
  trade.gold=200; assert(upgradeGear(trade,purchased) && trade.gold==200-cost);
  trade.gold=0; assert(!buyPotion(trade) && !buyGear(trade) && !upgradeGear(trade,purchased));
  trade.gold=1000; trade.potions=MaxPotions; assert(!buyPotion(trade));
- trade.gear[0].power=MaxGearPower; assert(!upgradeGear(trade,purchased) && trade.gold==1000);
+ assert(!buyMaxPotions(trade));trade.gold=37;trade.potions=1;
+ assert(buyMaxPotions(trade)==3 && trade.gold==1 && trade.potions==4);
+ trade.gold=1000;trade.potions=MaxPotions-2;
+ assert(buyMaxPotions(trade)==2 && trade.gold==976 && trade.potions==MaxPotions);
+ trade.gold=1000;trade.gear[0].power=MaxGearPower; assert(!upgradeGear(trade,purchased) && trade.gold==1000);
  Progress full; for(int i=0;i<GearCapacity;i++) assert(awardGear(full,i+1));
  assert(awardBossLoot(full,10) && full.pendingBossLoot.id && full.pendingBossLoot.rarity>=3);
  assert(!claimBossLoot(full)); assert(discardGear(full,full.gear[0].id)); assert(claimBossLoot(full) && !full.pendingBossLoot.id);

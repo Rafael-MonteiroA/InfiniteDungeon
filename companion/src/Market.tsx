@@ -1,10 +1,10 @@
 import React,{useState} from 'react';
 import {PixelArt} from './PixelArt';
 type Item={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,upgradePrice?:number};
-export type MarketData={potionPrice:number,gearPrice:number,maxPotions:number,maxPower:number,gearSpace:boolean,upgrades:{id:number,price:number}[]};
+export type MarketData={portalShards?:number,portalAttunement?:number,potionPrice:number,gearPrice:number,maxPotions:number,maxPower:number,gearSpace:boolean,upgrades:{id:number,price:number}[]};
 const art=['weapon','helmet','armor','boots','accessory'];
 const names=['Arma','Elmo','Armadura','Botas','Acessório'];
-export function Market({data,supported,gold,potions,items,classId=1,onAction}:{data:MarketData|null,supported:boolean,gold:number,potions:number,items:Item[],classId?:number,onAction:(cmd:string,p?:object)=>Promise<boolean>}){
+export function Market({data,supported,gold,potions,items,classId=1,bulkSupported=false,onAction}:{data:MarketData|null,supported:boolean,gold:number,potions:number,items:Item[],classId?:number,bulkSupported?:boolean,onAction:(cmd:string,p?:object)=>Promise<boolean>}){
  const [busy,setBusy]=useState(false);
  async function trade(cmd:string,p:object={}){if(busy)return;setBusy(true);try{await onAction(cmd,p);}finally{setBusy(false);}}
  if(!supported)return <section><h2>Mercado e forja</h2><p>Atualize o firmware da LilyGO para 0.7 para usar o mercado e a forja.</p></section>;
@@ -14,10 +14,18 @@ export function Market({data,supported,gold,potions,items,classId=1,onAction}:{d
  <div className="skill-group"><div className="skill-group-heading"><span className="skill-seal">◆</span><h3>Mercado</h3></div>
  <div className="skill-grid">
  <article className="skill-card"><b>Poção de cura</b><small>{potions} / {data.maxPotions} no inventário</small>
- <button className="primary" disabled={busy||gold<data.potionPrice||potions>=data.maxPotions} onClick={()=>void trade('BUY_POTION')}>Comprar · {data.potionPrice} ouro</button></article>
+ <button className="primary" disabled={busy||gold<data.potionPrice||potions>=data.maxPotions} onClick={()=>void trade('BUY_POTION')}>Comprar · {data.potionPrice} ouro</button>
+ {bulkSupported&&<button disabled={busy||Math.min(data.maxPotions-potions,Math.floor(gold/data.potionPrice))<=0}
+ onClick={()=>void trade('BUY_MAX_POTIONS')}>Comprar máximo · {Math.max(0,Math.min(data.maxPotions-potions,Math.floor(gold/data.potionPrice)))}</button>}
+ {bulkSupported&&<small>Usa até {Math.max(0,Math.min(data.maxPotions-potions,Math.floor(gold/data.potionPrice)))*data.potionPrice} de ouro.</small>}</article>
  <article className="skill-card"><b>Equipamento surpresa</b><small>Peça aleatória para o inventário.</small>
  <button className="primary" disabled={busy||gold<data.gearPrice||!data.gearSpace} onClick={()=>void trade('BUY_GEAR')}>Comprar · {data.gearPrice} ouro</button></article>
  </div></div>
+ {data.portalShards!==undefined&&<div className="skill-group"><h3>Relicário dimensional</h3>
+ <p>Troque 3 fragmentos dos guardiões dimensionais por um equipamento mítico, secreto ou cósmico. Fragmentos disponíveis · {data.portalShards}</p>
+ <p>Ressonância dimensional · nível {data.portalAttunement||0}/10. Cada nível concede 2 de vida máxima permanente.</p>
+ <button disabled={busy||(data.portalAttunement||0)>=10||data.portalShards<3+(data.portalAttunement||0)} onClick={()=>void trade('ATTUNE_PORTAL')}>Aumentar ressonância · {3+(data.portalAttunement||0)} fragmentos</button>
+ <button disabled={busy||data.portalShards<3||!data.gearSpace} onClick={()=>void trade('EXCHANGE_PORTAL')}>Abrir recompensa dimensional</button></div>}
  <div className="skill-group"><div className="skill-group-heading"><span className="skill-seal">✦</span><h3>Forja</h3></div>
  <p>Melhore o poder de uma peça equipada ou guardada até +{data.maxPower}.</p>
  <div className="skill-grid">{items.map(item=>{

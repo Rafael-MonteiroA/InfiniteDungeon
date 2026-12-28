@@ -3,16 +3,16 @@ import {HeroArt} from './PixelArt';
 import {CompanionPortrait} from './CompanionPortrait';
 type Action=(cmd:string,p?:object)=>Promise<boolean>;
 type Relic={index:number,family:number,rarity:string,count:number};
-type Item={id:number,kind:number,rarity:string,equipped:boolean,forged?:boolean};
+
 const classes=[
  {name:'Guerreiro',desc:'Couraça reduz o dano recebido em 8%. Fúria aumenta o dano em 10% abaixo de metade da vida.'},
  {name:'Assassino',desc:'Ataca mais rápido. Golpe furtivo causa 25% de dano extra a cada terceiro ataque.'},
  {name:'Mago',desc:'Ataca de longe. Flecha glacial causa 30% de dano extra e desacelera a cada quarto ataque.'}
 ];
 const companions=[
- {name:'Guardião',desc:'Cura 3 de vida a cada 5 segundos.'},
- {name:'Fagulha',desc:'Acrescenta 2 de dano aos ataques.'},
- {name:'Batedor',desc:'Encontra 2 ouros extras por vitória.'}
+ {name:'Guardião',desc:'Emite uma aura de cura a cada 5 segundos. A cura cresce com o nível.'},
+ {name:'Fagulha',desc:'Concede escudo periódico ao herói e aumenta o dano dos ataques.'},
+ {name:'Batedor',desc:'Encontra ouro extra por vitória. A coleta melhora com o nível.'}
 ];
 const families=['Guardião · reduz dano','Fúria · aumenta dano','Prosperidade · ouro extra'];
 const rarity:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
@@ -41,19 +41,33 @@ export function CreateCharacter({onAction,existing=false,supported=true,current=
   finally{setBusy(false);}
  }
 }
-export function CompanionSelect({id,owned=0,found=0,onAction,supported=true}:{id:number,owned?:number,found?:number,onAction:Action,supported?:boolean}){
+export function CompanionSelect({id,owned=0,found=0,levels=[],gear=[],missions=[],materials=0,accessories=[],equippedAccessories=[],onAction,supported=true}:{id:number,owned?:number,found?:number,levels?:number[],gear?:number[],missions?:number[],materials?:number,accessories?:number[],equippedAccessories?:number[],onAction:Action,supported?:boolean}){
  const [busy,setBusy]=useState(false);
  async function select(next:number){setBusy(true);try{await onAction('SET_COMPANION',{id:next});}finally{setBusy(false);}}
  return <section><div className="eyebrow">CRIATURAS</div><h2>Companheiros</h2>
+ <p>Missões avançam enquanto o herói explora. Enviar um companheiro ativo o retira da equipe até retornar. Recolher antes do fim perde a recompensa da missão.</p>
  <p>Cada sala tem 0,1% de chance de esconder um companheiro. Derrote os monstros da sala para recrutá-lo automaticamente.</p>
  {!supported&&<p role="status">Atualize o firmware para 0.9.2 para descobrir companheiros.</p>}
  {!!found&&<p className="skill-notice" role="status">Companheiro encontrado nesta sala! Derrote os inimigos para recrutá-lo.</p>}
  <div className="skill-grid companion-grid">{companions.map((c,i)=>{
   const n=i+1,unlocked=!!(owned&(1<<i));
   return <article className={'skill-card companion-card '+(unlocked?'':'companion-locked')} key={n}>
-   <CompanionPortrait id={n}/><h3>{c.name}</h3><p>{c.desc}</p>
+   <CompanionPortrait id={n} stage={(levels[i]||1)>=15?3:(levels[i]||1)>=5?2:1}/><h3>{c.name}</h3><p>{c.desc}</p>
+   {unlocked&&<small>Nível {levels[i]||1} · Evolução {(levels[i]||1)>=15?3:(levels[i]||1)>=5?2:1}/3</small>}
    <small>{unlocked?'Recrutado':'Não encontrado'}</small>
-   <button disabled={!supported||!unlocked||busy||id===n} onClick={()=>void select(n)}>{id===n?'Equipado':unlocked?'Equipar':'Bloqueado'}</button>
+   {unlocked&&gear.length>0&&<div><small>Acessório · nível {gear[i]||0}/3 · materiais {materials}</small>
+    {['Amuleto de cura','Broquel','Bolsa de coleta'].map((name,j)=><div className="row" key={name}><small>{name}</small>
+     <button disabled={!supported||busy||(!(accessories[i]&(1<<j))&&materials<3)} onClick={async()=>{setBusy(true);try{
+      if(accessories[i]&(1<<j))await onAction('EQUIP_COMPANION_ACCESSORY',{id:n,accessory:j+1});
+      else await onAction('CRAFT_COMPANION_ACCESSORY',{id:n,accessory:j+1});
+     }finally{setBusy(false);}}}>{equippedAccessories[i]===j+1?'Equipado':(accessories[i]&(1<<j))?'Equipar':'Criar · 3'}</button></div>)}
+    <button disabled={!supported||busy||!equippedAccessories[i]||gear[i]>=3||materials<2*((gear[i]||0)+1)}
+     onClick={async()=>{setBusy(true);try{await onAction('UPGRADE_COMPANION_GEAR',{id:n});}finally{setBusy(false);}}}>Melhorar acessório</button>
+   </div>}
+   <button disabled={!supported||!unlocked||busy||id===n||!!missions[i]} onClick={()=>void select(n)}>{id===n?'Equipado':missions[i]?'Em missão':unlocked?'Equipar':'Bloqueado'}</button>
+   {unlocked&&missions.length>0&&<div><small>{missions[i]?'Missão · '+missions[i]+' salas restantes':'Missão de coleta · 5 salas'}</small>
+    <button disabled={!supported||busy} onClick={async()=>{setBusy(true);try{await onAction('SET_COMPANION_MISSION',{id:n,start:!missions[i]});}finally{setBusy(false);}}}>
+     {missions[i]?'Recolher companheiro':'Enviar para missão'}</button></div>}
   </article>;
  })}</div>
  <button disabled={!supported||!id||busy} onClick={()=>void select(0)}>Explorar sem companheiro</button>
@@ -70,18 +84,4 @@ export function Relics({relics=[],slots=[0,0,0],onAction,supported=true}:{relics
  <div className="skill-grid">{relics.map(r=><article className="skill-card" key={r.index}>
  <b>◆ {families[r.family]}</b><small>{rarity[r.rarity]} · {r.count} unidade(s)</small></article>)}</div>
  {!relics.length&&<p>Nenhuma relíquia encontrada. Derrote um chefe especial para obter a primeira.</p>}</section>;
-}
-export function Fusion({items,essence,onAction}:{items:Item[],essence:number,onAction:Action}){
- const [ids,setIds]=useState([0,0,0]),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false);
- const available=items.filter(i=>!i.equipped&&!i.forged&&i.rarity!=='Cosmic');
- const selected=ids.map(id=>available.find(i=>i.id===id));
- const valid=new Set(ids).size===3 && selected.every(Boolean) &&
-  selected.every(i=>i?.kind===selected[0]?.kind&&i?.rarity===selected[0]?.rarity);
- return <section><h2>Fusão de equipamentos</h2><p>Funda três peças guardadas do mesmo tipo e raridade em uma peça da raridade seguinte. Peças encantadas ou com gemas ficam protegidas. Custa uma essência de elite · {essence} disponível(is).</p>
- <div className="skill-grid">{ids.map((id,n)=><label key={n}>Peça {n+1}<select value={id} onChange={e=>{setIds(ids.map((v,i)=>i===n?Number(e.target.value):v));setConfirm(false);}}>
- <option value={0}>Selecionar</option>{available.map(i=><option key={i.id} value={i.id}>#{i.id} · {['Arma','Elmo','Armadura','Botas','Acessório'][i.kind]} · {rarity[i.rarity]}</option>)}</select></label>)}</div>
- {!confirm?<button disabled={!valid||!essence} onClick={()=>setConfirm(true)}>Preparar fusão</button>:<div className="delete-confirm">
- <p>As três peças e uma essência serão consumidas permanentemente.</p>
- <button disabled={busy||!valid} onClick={async()=>{setBusy(true);try{if(await onAction('FUSE_GEAR',{a:ids[0],b:ids[1],c:ids[2]})){setIds([0,0,0]);setConfirm(false);}}finally{setBusy(false);}}}>Confirmar fusão</button>
- <button onClick={()=>setConfirm(false)}>Cancelar</button></div>}</section>;
 }

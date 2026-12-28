@@ -51,11 +51,16 @@ int main() {
  assert(latest.autoDiscardMask==129 && latest.autoDiscardBoss==1 && latest.autoDiscarded==37);
  latest.level=60;latest.skillMask=(uint64_t(1)<<47)|0x80000005u;latest.gear.resize(60);
  for(unsigned i=0;i<60;i++) latest.gear[i]={i+1,i%GearSlots,i%8,i%10+1};
- latest.fragments=42;latest.forgeAttempts=17;latest.gearMods.push_back({1,2,3});
+ latest.fragments=42;latest.forgeAttempts=17;latest.sideFlags=3;latest.portalShards=7;latest.companionXp[0]=160;
+ latest.companionGear[1]=2;latest.companionMission[2]=4;latest.companionMaterials=19;
+ latest.companionAccessories[0]=3;latest.companionAccessory[0]=2;latest.gearMods.push_back({1,2,3});
  latest.equipped[0]=1;assert(saveProgress(latest));Progress expanded;assert(loadProgress(expanded));
  unsigned count=0;for(const auto &g:expanded.gear)if(g.id)count++;
  assert(count==60 && expanded.level==60 && expanded.skillMask==latest.skillMask && expanded.equipped[0]==1 && expanded.gear[59].id==60);
  assert(expanded.fragments==42 && expanded.forgeAttempts==17 && expanded.gearMods.size()==1);
+ assert(expanded.sideFlags==3 && expanded.portalShards==7);
+ assert(expanded.companionXp[0]==160 && expanded.companionGear[1]==2 && expanded.companionMission[2]==4);
+ assert(expanded.companionMaterials==19 && expanded.companionAccessories[0]==3 && expanded.companionAccessory[0]==2);
  assert(expanded.gearMods[0].id==1 && expanded.gearMods[0].enchant==2 && expanded.gearMods[0].gem==3);
  assert(clearProgress() && !loadProgress(latest));
  std::puts("Save migration v1-v10, v11 roundtrip and reset passed.");

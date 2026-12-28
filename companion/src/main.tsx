@@ -12,11 +12,13 @@ import {AutoGear} from './AutoGear';
 import {MiningPanel} from './MiningPanel';
 import {HistoryPanel} from './HistoryPanel';
 import {MonitorPanel} from './MonitorPanel';
-import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems';
+import {CreateCharacter,CompanionSelect,Relics} from './AdventureSystems';
+import {Fusion} from './Fusion';
 import './style.css';
 import './rpg.css';
+import './atelier.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,saveFailed?:boolean,workshopRevision?:number,skillPoints?:number,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,saveFailed?:boolean,workshopRevision?:number,skillPoints?:number,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,companionLevels?:number[],companionGear?:number[],companionMissions?:number[],portalShards?:number,companionMaterials?:number,companionAccessories?:number[],companionAccessory?:number[],foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,upgradePrice?:number,
  affix?:number,gem?:number,set?:number,forged?:boolean,enchantChance?:number,gemChance?:number};
 type Inventory={potions:number,items:Gear[],fragments?:number,capacity?:number,totalItems?:number,pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,autoGear?:boolean,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
@@ -36,6 +38,12 @@ const pages=[
  {id:'looks',label:'Aparências',icon:'M8 3h8l2 5-3 3v10H9V11L6 8z'}
 ] as const;
 type Page=typeof pages[number]['id'];
+const navGroups:{label:string,ids:Page[]}[]=[
+ {label:'Jornada',ids:['home','character','companions','map','inventory','relics','journey','skills','looks']},
+ {label:'Oficina',ids:['market']},
+ {label:'Sistema',ids:['mining','history','monitor']}
+];
+function hasBulkPotions(version?:string){const v=version?.split('.').map(Number);return !!v&&(v[0]>0||v[1]>9||(v[1]===9&&v[2]>=23));}
 function hasMarket(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=7));}
 function hasExpeditions(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=8));}
 function hasCharacterCreation(version?:string){const v=version?.split('.').map(Number);return !!v&&(v[0]>0||v[1]>9||(v[1]===9&&v[2]>=1));}
@@ -88,6 +96,11 @@ function App(){
   void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(e=>{if(!stopped)setError(String(e));});
   return()=>{stopped=true;};
  },[page,active,port,status?.firmware]);
+ useEffect(()=>{
+  if(page!=='market'||!active||status?.portalShards===undefined)return;
+  let stopped=false;void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(()=>{});
+  return()=>{stopped=true;};
+ },[page,active,port,status?.portalShards,status?.companionMaterials]);
  useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,kills=-1,workshop=-1,points=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
   async function poll(){
    if(actionBusy.current){timer=setTimeout(poll,500);return;}
@@ -138,9 +151,10 @@ function App(){
   actionBusy.current=true;
   const current=++revision.current;
   try{
-   const response=await send<{forged?:boolean}>(cmd,p);
+   const response=await send<{forged?:boolean,purchased?:number}>(cmd,p);
+   if(cmd==='BUY_MAX_POTIONS')setNotice((response.purchased||0)+' poção(ões) comprada(s).');
    if(cmd==='FORGE_ENCHANT'||cmd==='FORGE_GEM')setNotice(response.forged?'Melhoria aplicada com sucesso.':'A tentativa falhou. A peça foi preservada.');
-   const inventoryCommands=['EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','FORGE_ENCHANT','FORGE_GEM','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
+   const inventoryCommands=['ATTUNE_PORTAL','EXCHANGE_PORTAL','CRAFT_COMPANION_ACCESSORY','EQUIP_COMPANION_ACCESSORY','UPGRADE_COMPANION_GEAR','SET_COMPANION_MISSION','EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_MAX_POTIONS','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','FORGE_ENCHANT','FORGE_GEM','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
    if(inventoryCommands.includes(cmd)){dirty.current.inventory=true;dirty.current.market=true;}
    if(['UNLOCK_SKILL','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'].includes(cmd))dirty.current.skills=true;
    setError('');
@@ -164,11 +178,13 @@ function App(){
  const adventureSupported=status?.classId!==undefined && linkState==='online';
  const showCreation=!!status?.characterRequired || page==='character';
  return <div className="app-shell"><aside className="sidebar"><div className="brand"><Crest/><div><b>Infinite Dungeon</b><small>Companion</small></div></div>
- <div className="nav-caption">NAVEGAÇÃO</div><nav aria-label="Seções">{pages.map(p=><button key={p.id} disabled={!!status?.characterRequired&&p.id!=='character'} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>)}</nav>
+ <nav aria-label="Seções">{navGroups.map(group=><div className="nav-group" key={group.label}>
+ <div className="nav-caption">{group.label.toUpperCase()}</div>
+ {group.ids.map(id=>{const p=pages.find(v=>v.id===id)!;return <button key={p.id} disabled={!!status?.characterRequired&&p.id!=='character'} className={'nav-link '+(page===p.id?'current':'')} aria-current={page===p.id?'page':undefined} onClick={()=>setPage(p.id)}><Icon path={p.icon}/>{p.label}</button>;})}</div>)}</nav>
  <div className="connection"><div className="nav-caption">CONEXÃO USB</div><div className="connection-state"><i className={linkState==='online'?'online':''}/>{linkState==='online'?'Conectado':linkState==='connecting'?'Conectando':linkState==='reconnecting'?'Reconectando':'Desconectado'}</div>
  <select aria-label="Porta USB" value={port} disabled={active} onChange={e=>setPort(e.target.value)}><option value="">Selecionar porta</option>{ports.map(p=><option key={p}>{p}</option>)}</select>
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
- </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
+ </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON · {navGroups.find(g=>g.ids.includes(page))?.label.toUpperCase()}</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
  {notice&&<div className="row" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}>Fechar</button></div>}
  {status?.saveFailed&&<p role="alert">Falha ao salvar na placa. A jornada está pausada e tentará salvar novamente.</p>}
@@ -193,13 +209,13 @@ function App(){
  <div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>
  <select aria-label="Comportamento" value={status.profile} onChange={e=>void action('SET_BEHAVIOR',{profile:Number(e.target.value)})}>{['Agressivo','Defensivo','Caçador de tesouros','Explorador'].map((p,i)=><option key={p} value={i}>{p}</option>)}</select></div></section>
  </div>
- <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} owned={status.companionOwned||0} found={status.foundCompanion||0} supported={adventureSupported&&status.companionOwned!==undefined} onAction={action}/></div>
+ <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} owned={status.companionOwned||0} levels={status.companionLevels} gear={status.companionGear} missions={status.companionMissions} materials={status.companionMaterials} accessories={status.companionAccessories} equippedAccessories={status.companionAccessory} found={status.foundCompanion||0} supported={adventureSupported&&status.companionOwned!==undefined} onAction={action}/></div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
  <div hidden={page!=='inventory'}>
- {inventory&&<AutoGear enabled={inventory.autoGear} onChange={enabled=>action('SET_AUTO_GEAR',{enabled,confirmed:true})}/>}
- {inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
  {inventory&&<Gallery items={inventory.items} capacity={inventory.capacity} appearance={status.appearance||0} classId={status.classId||1} autoGear={!!inventory.autoGear} onEquip={id=>void action('EQUIP_ITEM',{id})}
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}
+ {inventory&&<AutoGear enabled={inventory.autoGear} onChange={enabled=>action('SET_AUTO_GEAR',{enabled,confirmed:true})}/>}
+ {inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
  <Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/>
  </div>
  <div hidden={page!=='relics'}><Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/></div>
@@ -211,9 +227,9 @@ function App(){
  <button disabled={resetting} onClick={()=>{setConfirmReset(false);setResetText('');}}>Cancelar</button></div></>}
  </section></div>
  <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
- <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} classId={status.classId||1} items={inventory?.items||[]} onAction={action}/>
+ <div hidden={page!=='market'}><Market data={market} bulkSupported={hasBulkPotions(status.firmware)} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} classId={status.classId||1} items={inventory?.items||[]} onAction={action}/>
  {inventory&&<ItemEnchant items={inventory.items} fragments={inventory.fragments} onAction={action}/>}
- {status.essence!==undefined&&<Fusion items={inventory?.items||[]} essence={status.essence} onAction={action}/>}</div>
+ {status.essence!==undefined&&<Fusion items={inventory?.items||[]} essence={status.essence} classId={status.classId||1} onAction={action}/>}</div>
  <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
  {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} classId={status.classId||1} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}
  </div></section></div></>}

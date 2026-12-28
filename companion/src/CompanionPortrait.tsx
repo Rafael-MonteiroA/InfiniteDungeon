@@ -1,7 +1,7 @@
 import React from 'react';
 
 // Original pixel portraits for the three dungeon companions.
-export function CompanionPortrait({id}:{id:number}){
+export function CompanionPortrait({id,stage=1}:{id:number,stage?:number}){
  const colors=[['#163b3a','#4b9e80','#89e0ae','#d0ffca'],['#512a22','#c55732','#ff9540','#ffe09a'],['#47351c','#ad7b28','#efc454','#fff1ac']][id-1]||['#333','#555','#777','#999'];
  const [dark,mid,light,shine]=colors;
  return <svg className="companion-portrait" viewBox="0 0 40 40" role="img" aria-label={['','Retrato do Guardião','Retrato da Fagulha','Retrato do Batedor'][id]} shapeRendering="crispEdges">
@@ -30,6 +30,8 @@ export function CompanionPortrait({id}:{id:number}){
   </>}
   <path fill="#30221a" d="M16 21h3v4h-3z M23 21h3v4h-3z"/>
   <path fill="#fff5cb" d="M16 21h1v2h-1z M23 21h1v2h-1z"/>
+  {stage>=2&&<path fill={shine} d="M12 10h3v3h-3z M25 10h3v3h-3z M16 8h8v2h-8z"/>}
+  {stage>=3&&<path fill="#ffe07c" d="M17 5h2v3h-2z M22 5h2v3h-2z M19 3h3v5h-3z"/>}
   <path fill={shine} d="M5 12h1v3H5z M4 13h3v1H4z M33 10h1v3h-1z M32 11h3v1h-3z"/>
  </svg>;
 }

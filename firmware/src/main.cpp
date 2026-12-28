@@ -6,6 +6,9 @@
 #include "Communication.h"
 #include "Mining.h"
 #include "WifiMining.h"
+#include "Diagnostics.h"
+#include "Dashboard.h"
+#include "Equipment.h"
 using namespace dungeon;
 static Game game;
 static Renderer renderer;
@@ -31,6 +34,7 @@ static void pollStartupMenu() {
 }
 void setup() {
  Serial.begin(115200);
+ diagnosticsBegin();
 #if ARDUINO_USB_MODE && ARDUINO_USB_CDC_ON_BOOT
  Serial.setTxTimeoutMs(0);
 #endif
@@ -45,6 +49,8 @@ void setup() {
 void loop() {
  static uint32_t last=micros(), renderAt=0;
  static float accumulator=0, elapsed=0;
+ static bool wifiWasConnected=false;
+ static uint32_t retrySaveAt=0;
  uint32_t now=micros(); float dt=(now-last)*0.000001f; last=now;
  if(dt>0.1f) dt=0.1f;
  accumulator+=dt; elapsed+=dt;
@@ -62,19 +68,43 @@ void loop() {
   yield();return;
  }
  input.poll(game.paused,info);
- if(startupMode==2) wifiButtonPoll();
+ if(startupMode==2) {
+  wifiButtonPoll();
+  bool connected=wifiDisplay().connected;
+  if(connected && !wifiWasConnected) {
+   game.paused=false;
+   if(game.progress.classId && !game.progress.autoGear) {
+    setAutoGear(game.progress,true);
+    if(!saveProgress(game.progress)){game.saveFailed=true;game.paused=true;retrySaveAt=millis();}
+   }
+  }
+  wifiWasConnected=connected;
+ }
  miningPoll();
+ diagnosticsTick(game);
+ if(game.saveFailed) {
+  game.paused=true;
+  if(uint32_t(millis()-retrySaveAt)>=10000) {
+   retrySaveAt=millis();
+   if(saveProgress(game.progress)){game.saveFailed=false;game.paused=false;}
+  }
+ }
  while(accumulator>=Tick) {
   game.tick(Tick); accumulator-=Tick;
-  if(game.checkpoint) saveProgress(game.progress);
+  if(game.checkpoint && !saveProgress(game.progress)) {
+   game.saveFailed=true;game.paused=true;retrySaveAt=millis();
+  }
  }
  if(now-renderAt>=33333) {
   renderAt=now;
   if(startupMode==2) {
    WifiDisplay d=wifiDisplay();
    if(d.setup || !d.connected) renderer.drawWifiSetup(d);
-   else renderer.draw(game,elapsed,info,miningActive()?"":d.message);
-  } else renderer.draw(game,elapsed,info);
+   else {
+    auto access=dashboardAccess();
+    renderer.draw(game,elapsed,info,game.saveFailed?"Falha ao salvar":miningActive()?"":d.message,&access);
+   }
+  } else renderer.draw(game,elapsed,info,game.saveFailed?"Falha ao salvar":"");
  }
  yield();
 }

@@ -6,16 +6,20 @@ import {HeroArt} from './PixelArt';
 import {DungeonMap,DungeonSnapshot} from './DungeonMap';
 import {SkillTree,Skills} from './SkillTree';
 import {Market,MarketData} from './Market';
+import {ItemEnchant} from './ItemEnchant';
 import {AutoDiscard} from './AutoDiscard';
 import {AutoGear} from './AutoGear';
 import {MiningPanel} from './MiningPanel';
+import {HistoryPanel} from './HistoryPanel';
+import {MonitorPanel} from './MonitorPanel';
 import {CreateCharacter,CompanionSelect,Relics,Fusion} from './AdventureSystems';
 import './style.css';
 import './rpg.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
-type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
-type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
-type Inventory={potions:number,items:Gear[],pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,autoGear?:boolean,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
+type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,saveFailed?:boolean,workshopRevision?:number,skillPoints?:number,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
+type Gear={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,upgradePrice?:number,
+ affix?:number,gem?:number,set?:number,forged?:boolean,enchantChance?:number,gemChance?:number};
+type Inventory={potions:number,items:Gear[],fragments?:number,capacity?:number,totalItems?:number,pendingBossLoot?:Gear,pendingBossCount?:number,autoDiscardMask?:number,autoDiscardBoss?:boolean,autoDiscarded?:number,autoGear?:boolean,relics?:{index:number,family:number,rarity:string,count:number}[],relicSlots?:number[]};
 const pages=[
  {id:'home',label:'Visão geral',icon:'M3 10l9-7 9 7v10H3z'},
  {id:'character',label:'Personagem',icon:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M4 21v-3a8 8 0 0 1 16 0v3z'},
@@ -27,6 +31,8 @@ const pages=[
  {id:'skills',label:'Habilidades',icon:'M12 3v6 M5 15l7-6 7 6 M3 15h4v5H3z M17 15h4v5h-4z M10 2h4v5h-4z'},
  {id:'market',label:'Mercado e forja',icon:'M3 9h18l-2-5H5z M5 9v11h14V9 M9 20v-7h6v7'},
  {id:'mining',label:'Mineração',icon:'M5 5l4-2 12 12-3 3z M15 4l4 4 M3 21l10-10'},
+ {id:'history',label:'Histórico',icon:'M3 20h18 M5 16l5-6 4 3 6-9'},
+ {id:'monitor',label:'Monitor da placa',icon:'M3 12h4l3-7 4 14 3-7h4'},
  {id:'looks',label:'Aparências',icon:'M8 3h8l2 5-3 3v10H9V11L6 8z'}
 ] as const;
 type Page=typeof pages[number]['id'];
@@ -44,6 +50,7 @@ function App(){
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
  const [linkState,setLinkState]=useState<'offline'|'connecting'|'online'|'reconnecting'>('offline');
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState('');
+ const [notice,setNotice]=useState('');
  const [inventory,setInventory]=useState<Inventory|null>(null),[skills,setSkills]=useState<Skills|null>(null);
  const [market,setMarket]=useState<MarketData|null>(null);
  const [confirmReset,setConfirmReset]=useState(false),[resetText,setResetText]=useState(''),[resetting,setResetting]=useState(false);
@@ -56,17 +63,32 @@ function App(){
   const r=await invoke<{success:boolean,data:T,error?:string}>('request',{port,command,payload});
   if(!r.success)throw Error(r.error||'Comando recusado');return r.data;
  }
+ async function loadInventory():Promise<Inventory>{
+  const first=await send<Inventory>('GET_INVENTORY',{offset:0});
+  if(first.totalItems===undefined)return first;
+  const items=[...first.items];
+  for(let offset=16;offset<first.totalItems;offset+=16){
+   const part=await send<Inventory>('GET_INVENTORY',{offset});items.push(...part.items);
+  }
+  return {...first,items:[...new Map(items.map(i=>[i.id,i])).values()]};
+ }
  function connect(){setLinkState('connecting');setActive(true);setError('');}
  function disconnect(){revision.current++;setActive(false);setLinkState('offline');setStatus(null);setInventory(null);setSkills(null);setMarket(null);setMap(null);setError('');void invoke('disconnect').catch(()=>{});}
  useEffect(()=>{void scan();},[]);
  useEffect(()=>{if(status?.characterRequired)setPage('character');},[status?.characterRequired]);
+ useEffect(()=>{
+  if(linkState!=='online'||!status?.firmware)return;
+  const v=status.firmware.split('.').map(Number);
+  if(v[0]>0||(v[1]>9)||(v[1]===9&&v[2]>=13))
+   void invoke('request',{port,command:'SET_CLOCK',payload:{epoch:Math.floor(Date.now()/1000)}}).catch(()=>{});
+ },[linkState,port,status?.firmware]);
  useEffect(()=>{
   if(page!=='market'||!active||!hasMarket(status?.firmware))return;
   let stopped=false;
   void send<MarketData>('GET_MARKET').then(m=>{if(!stopped)setMarket(m);}).catch(e=>{if(!stopped)setError(String(e));});
   return()=>{stopped=true;};
  },[page,active,port,status?.firmware]);
- useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,kills=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
+ useEffect(()=>{if(!active)return;let stopped=false,room=-1,level=-1,kills=-1,workshop=-1,points=-1,failures=0;let timer:ReturnType<typeof setTimeout>;
   async function poll(){
    if(actionBusy.current){timer=setTimeout(poll,500);return;}
    try{
@@ -78,13 +100,13 @@ function App(){
     if(pageRef.current==='map'&&s.roomType){
      const m=await send<DungeonSnapshot>('GET_MAP');if(!stopped&&!actionBusy.current&&current===revision.current)setMap(m);
     }
-    if(!actionBusy.current&&(s.room!==room||s.kills!==kills)){
-     const inv=await send<Inventory>('GET_INVENTORY');
-     if(!stopped&&!actionBusy.current&&current===revision.current){room=s.room;kills=s.kills;setInventory(inv);}
+    if(!actionBusy.current&&(s.room!==room||s.kills!==kills||(s.workshopRevision??0)!==workshop)){
+     const inv=await loadInventory();
+     if(!stopped&&!actionBusy.current&&current===revision.current){room=s.room;kills=s.kills;workshop=s.workshopRevision??0;setInventory(inv);}
     }
-    if(!actionBusy.current&&s.level!==level){
+    if(!actionBusy.current&&(s.level!==level||(s.skillPoints!==undefined&&s.skillPoints!==points))){
      const tree=await send<Skills>('GET_SKILLS');
-     if(!stopped&&!actionBusy.current&&current===revision.current){level=s.level;setSkills(tree);}
+     if(!stopped&&!actionBusy.current&&current===revision.current){level=s.level;points=s.skillPoints??tree.points;setSkills(tree);}
     }
    }catch(e){if(!stopped&&!actionBusy.current){failures++;setLinkState('reconnecting');setError('USB interrompida. Reconectando automaticamente. '+String(e));}}
    if(!stopped)timer=setTimeout(poll,failures?Math.min(8000,1200*failures):1800);
@@ -97,7 +119,7 @@ function App(){
    if(!fresh())return;
    const s=await send('GET_STATUS');if(!fresh())return;setStatus(s);
    if(dirty.current.inventory){
-    const inv=await send<Inventory>('GET_INVENTORY');if(!fresh())return;
+    const inv=await loadInventory();if(!fresh())return;
     dirty.current.inventory=false;setInventory(inv);
    }
    if(dirty.current.skills){
@@ -116,8 +138,9 @@ function App(){
   actionBusy.current=true;
   const current=++revision.current;
   try{
-   await send(cmd,p);
-   const inventoryCommands=['EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
+   const response=await send<{forged?:boolean}>(cmd,p);
+   if(cmd==='FORGE_ENCHANT'||cmd==='FORGE_GEM')setNotice(response.forged?'Melhoria aplicada com sucesso.':'A tentativa falhou. A peça foi preservada.');
+   const inventoryCommands=['EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','FORGE_ENCHANT','FORGE_GEM','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
    if(inventoryCommands.includes(cmd)){dirty.current.inventory=true;dirty.current.market=true;}
    if(['UNLOCK_SKILL','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'].includes(cmd))dirty.current.skills=true;
    setError('');
@@ -147,7 +170,11 @@ function App(){
  <div className="connection-actions"><button disabled={active} onClick={()=>void scan()}>Buscar</button><button className="primary" disabled={!port} onClick={()=>active?disconnect():void connect()}>{active?'Desconectar':'Conectar'}</button></div></div>
  </aside><main className="content"><header className="topbar"><div><div className="eyebrow">INFINITE DUNGEON</div><h1>{pages.find(p=>p.id===page)?.label}</h1></div><span className={'status-tag '+(linkState==='online'?'live':'')}>{linkState==='online'?'● Online':active?'● Reconectando':'● Offline'}</span></header>
  {error&&<p role="alert">{error}</p>}
+ {notice&&<div className="row" role="status"><span>{notice}</span><button onClick={()=>setNotice('')}>Fechar</button></div>}
+ {status?.saveFailed&&<p role="alert">Falha ao salvar na placa. A jornada está pausada e tentará salvar novamente.</p>}
  <div hidden={page!=='mining'}><MiningPanel connected={linkState==='online'} port={port} firmware={status?.firmware}/></div>
+ {page==='history'&&<HistoryPanel connected={linkState==='online'} port={port}/>}
+ {page==='monitor'&&<MonitorPanel connected={linkState==='online'} port={port}/>}
  {inventory?.pendingBossLoot&&<div className="skill-notice" role="status"><b>Recompensas de chefe guardadas · {inventory.pendingBossCount||1}</b><span>A expedição continua. Libere espaço no inventário quando quiser recolher as peças.</span><button onClick={()=>setPage('inventory')}>Abrir inventário</button></div>}
  {!status&&!showCreation&&<section className="empty"><h2>Conecte sua LilyGO</h2><p>Selecione a porta USB na barra lateral e conecte para acessar o personagem.</p></section>}
  {showCreation&&<CreateCharacter onAction={characterAction} existing={!!status&&!status.characterRequired} supported={adventureSupported&&hasCharacterCreation(status?.firmware)} current={status?.classId||1}/>}
@@ -168,9 +195,10 @@ function App(){
  </div>
  <div hidden={page!=='companions'}><CompanionSelect id={status.companion||0} owned={status.companionOwned||0} found={status.foundCompanion||0} supported={adventureSupported&&status.companionOwned!==undefined} onAction={action}/></div>
  <div hidden={page!=='map'}>{map?<DungeonMap snapshot={map} requested={status.requestedDoor||0} onRoute={door=>void action('SET_ROUTE',{door})}/>:<section>Carregando mapa…</section>}</div>
- <div hidden={page!=='inventory'}>{inventory&&<AutoGear enabled={inventory.autoGear} onChange={enabled=>action('SET_AUTO_GEAR',{enabled,confirmed:true})}/>}
+ <div hidden={page!=='inventory'}>
+ {inventory&&<AutoGear enabled={inventory.autoGear} onChange={enabled=>action('SET_AUTO_GEAR',{enabled,confirmed:true})}/>}
  {inventory&&<AutoDiscard inventory={inventory} onSave={(mask,includeBoss,purgeExisting)=>action('SET_AUTO_DISCARD',{mask,includeBoss,purgeExisting})}/>}
- {inventory&&<Gallery items={inventory.items} appearance={status.appearance||0} classId={status.classId||1} autoGear={!!inventory.autoGear} onEquip={id=>void action('EQUIP_ITEM',{id})}
+ {inventory&&<Gallery items={inventory.items} capacity={inventory.capacity} appearance={status.appearance||0} classId={status.classId||1} autoGear={!!inventory.autoGear} onEquip={id=>void action('EQUIP_ITEM',{id})}
  onRemove={slot=>void action('UNEQUIP_ITEM',{slot})} onDiscard={id=>action('DISCARD_ITEM',{id})}/>}
  <Relics relics={inventory?.relics} slots={inventory?.relicSlots} supported={adventureSupported} onAction={action}/>
  </div>
@@ -184,6 +212,7 @@ function App(){
  </section></div>
  <div hidden={page!=='skills'}>{skills&&<SkillTree data={skills} level={status.level} onUnlock={id=>void action('UNLOCK_SKILL',{id})}/>}</div>
  <div hidden={page!=='market'}><Market data={market} supported={hasMarket(status.firmware)} gold={status.gold} potions={status.potions} classId={status.classId||1} items={inventory?.items||[]} onAction={action}/>
+ {inventory&&<ItemEnchant items={inventory.items} fragments={inventory.fragments} onAction={action}/>}
  {status.essence!==undefined&&<Fusion items={inventory?.items||[]} essence={status.essence} onAction={action}/>}</div>
  <div hidden={page!=='looks'}><section><h2>Aparências</h2><div className="appearance-grid">
  {status.appearances?.map(a=><article className="achievement" key={a.id}><HeroArt appearance={a.id} classId={status.classId||1} equippedKinds={[0,1,2,3]}/><b>{a.name}</b><small>{a.requirement}</small><button disabled={!a.unlocked||status.appearance===a.id} onClick={()=>void action('SET_APPEARANCE',{id:a.id})}>{status.appearance===a.id?'Selecionada':a.unlocked?'Selecionar':'Bloqueada'}</button></article>)}

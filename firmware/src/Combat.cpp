@@ -1,5 +1,6 @@
 #include "Combat.h"
 #include "Equipment.h"
+#include "ItemEnchant.h"
 #include "Skills.h"
 #include "Physics.h"
 #include "AdventureSystems.h"
@@ -7,6 +8,7 @@
 #include <cmath>
 namespace dungeon {
 void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
+ auto bonuses=equipmentBonuses(p);
  h.cooldown=std::max(0.f,h.cooldown-dt); h.hurt=std::max(0.f,h.hurt-dt);
  h.attackFlash=std::max(0.f,h.attackFlash-dt);
  for(int i=0;i<r.enemyCount;i++) {
@@ -17,7 +19,7 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
   if(dist<attackRange(p)) {
    mood=Mood::Attack;
    if(h.cooldown<=0) {
-    float damage=12+(p.level-1)*2+gearBonus(p,GearKind::Weapon)*2+gearBonus(p,GearKind::Accessory);
+    float damage=12+(p.level-1)*2+gearBonus(p,GearKind::Weapon)*2+gearBonus(p,GearKind::Accessory)+bonuses.get(ItemStat::Attack);
     if(p.classId==1 && h.hp<h.maxHp*0.5f) damage*=1.1f;
     if(p.classId==2 && (h.swings+1)%3==0) damage*=1.25f;
     if(p.classId==3) damage*=0.95f;
@@ -32,12 +34,17 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     if(hasSkill(p,Skill::DoubleStrike) && h.swings%5==0) damage*=1.5f;
     if(hasSkill(p,Skill::Slayer) && isBoss(e.kind)) damage*=1.25f;
     if(hasSkill(p,Skill::BattleRhythm) && h.swings%4==0) damage*=1.25f;
+    if(hasSkill(p,Skill::Tempered)) damage*=1.08f;
+    if(hasSkill(p,Skill::Kingslayer) && isBoss(e.kind)) damage*=1.1f;
+    if(hasSkill(p,Skill::LastStand) && h.hp<h.maxHp*0.4f) damage*=1.1f;
     uint32_t roll=p.seed^(p.room*2654435761u)^(h.swings*2246822519u);
     roll^=roll>>16; roll*=3266489917u; roll^=roll>>13;
-    if(hasSkill(p,Skill::Critical) && roll%100<(hasSkill(p,Skill::Precision)?30u:20u)) damage*=2;
+    uint32_t crit=(hasSkill(p,Skill::Critical)?(hasSkill(p,Skill::Precision)?30u:20u):0u)+bonuses.get(ItemStat::Critical);
+    if(roll%100<std::min(75u,crit)) damage*=hasSkill(p,Skill::CriticalMaster)?2.25f:2.f;
     if(e.kind==Kind::Golem || e.kind==Kind::Sentinel) damage*=0.85f;
     auto effect=legendaryEffect(p);
     if(effect==1) h.hp=std::min(h.maxHp,h.hp+damage*0.08f);
+    h.hp=std::min(h.maxHp,h.hp+damage*std::min(30u,bonuses.get(ItemStat::Leech))*0.01f);
     if(effect==2 || frostBolt) e.frozen=1.2f;
     e.hp-=damage; e.lastDamage=damage; e.hitFlash=0.32f; h.cooldown=hasSkill(p,Skill::Skirmisher)?0.48f:p.classId==2?0.46f:0.55f; h.attackFlash=0.20f;
     if(e.hp<=0) {
@@ -48,6 +55,7 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
      if(e.elite) {p.essence++; p.gold+=15;}
      if(isBoss(e.kind)) {
       p.gold+=40; p.xp+=80; p.bossKills++; awardBossLoot(p,p.mapX+1);
+      p.fragments+=std::min(UINT32_MAX-p.fragments,e.kind==Kind::Sovereign?3u:1u);
       if(e.kind==Kind::Sovereign) awardRelic(p,p.mapX+1);
      }
      while(p.xp>=p.level*40) { p.xp-=p.level*40; p.level++; h.maxHp+=10; h.hp=h.maxHp; }
@@ -65,7 +73,10 @@ void stepCombat(Hero& h,Room& r,Progress& p,float dt,Mood& mood) {
     if(hasSkill(p,Skill::RoyalGuard) && isBoss(e.kind)) damage*=0.8f;
     if(p.classId==1) damage*=0.92f;
     damage*=1.f-0.015f*relicStrength(p,0);
-    h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-(hasSkill(p,Skill::Iron)?2:0)-(hasSkill(p,Skill::Bulwark)?1:0));
+    uint32_t evade=(p.seed^(p.room*2654435761u)^(e.attacks*2246822519u)^uint32_t(e.phase*60));
+    evade^=evade>>16;evade*=0x7feb352du;evade^=evade>>15;
+    if(evade%100>=std::min(50u,bonuses.get(ItemStat::Evasion)))
+     h.hp-=std::max(1.f,damage-gearBonus(p,GearKind::Armor)-gearBonus(p,GearKind::Helmet)-bonuses.get(ItemStat::Defense)-(hasSkill(p,Skill::Iron)?2:0)-(hasSkill(p,Skill::Bulwark)?1:0)-(hasSkill(p,Skill::SteelSkin)?2:0));
     h.hurt=0.22f; e.cooldown=isBoss(e.kind)?0.75f:0.85f; e.windup=0;
    } else if(e.cooldown<=0) e.windup=isBoss(e.kind)?(e.attacks%3==2?0.9f:0.55f):
     e.kind==Kind::Stalker||e.kind==Kind::Wraith?0.28f:e.kind==Kind::Golem?0.6f:0.38f;

@@ -1,4 +1,5 @@
 import React from 'react';
+import {ItemSprite} from './ItemSprite';
 type Pattern=readonly string[];
 const patterns:Record<string,Pattern>={
  staff:[
@@ -55,6 +56,8 @@ const colors:Record<string,string>={s:'#242737',h:'#a9c3d4',g:'#d19b49',w:'#f4e2
 const rarityColors:Record<string,string>={Common:'#78a4bb',Uncommon:'#65b990',Rare:'#8e8cf0',Epic:'#c96edc',Legendary:'#f2b74e',Mythic:'#f06c69',Secret:'#69dfc4',Cosmic:'#b7a5ff'};
 export const rarityColor=(rarity:string)=>rarityColors[rarity]||colors.h;
 export function PixelArt({kind,rarity='Common',size=64}:{kind:string,rarity?:string,size?:number}){
+ if(['weapon','staff','daggers','helmet','armor','boots','accessory'].includes(kind))
+  return <ItemSprite kind={kind} rarity={rarity} size={size}/>;
  const rows=patterns[kind]||patterns.accessory;
  return <svg role="img" aria-label={kind} width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges">
  {rows.flatMap((row,y)=>Array.from(row).map((c,x)=>c!=='.'&&colors[c]?<rect key={y+','+x} x={x} y={y} width="1" height="1" fill={c==='h'&&rarity!=='Common'?rarityColor(rarity):colors[c]}/>:null))}

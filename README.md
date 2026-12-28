@@ -2,9 +2,37 @@
 
 RPG automático em pixel art para a LilyGO T-Display S3. O herói explora salas, enfrenta chefes e evolui com equipamentos, habilidades, companheiros e relíquias.
 
+## Equipamentos e descarte
+
+Na versão 0.9.20, cada equipamento recebe um atributo natural compatível com seu tipo e pode pertencer a um conjunto. Dois e quatro equipamentos do mesmo conjunto ativam bônus. Peças antigas também recebem atributos calculados a partir de seus identificadores.
+
+Chefes comuns deixam um fragmento e chefes especiais deixam três. Em **Mercado e forja**, use um fragmento para trocar o encantamento ou dois para encaixar uma gema. A raridade determina a força e a chance da tentativa. Uma falha consome os fragmentos e preserva a peça. Encantamentos e gemas bem-sucedidos ficam protegidos da fusão e da exclusão automática do modo AFK.
+
+Poções são usadas quando a vida perdida alcança a cura da poção, incluindo os bônus de habilidades e equipamentos.
+
+O Companion mostra sprites por tipo de equipamento e raridade. Míticos, secretos e cósmicos recebem bônus intrínsecos de poder de 5, 9 e 13, respectivamente. O poder exibido inclui esse bônus no firmware 0.9.18. Melhorias na forja continuam usando o nível original da peça.
+
+Em **Descarte automático**, selecione as raridades. O filtro inclui recompensas de chefes. A limpeza de itens já guardados pede confirmação e preserva os equipados. Compras passam pelo filtro apenas durante a limpeza manual. Companheiros e relíquias ficam preservados.
+
+## Monitoramento
+
+Na versão 0.9.13, pressione **B** na inicialização para usar o Wi-Fi. Com a placa conectada ao roteador, pressione **B** durante o jogo para ver o endereço do painel, o usuário e a senha temporária. Abra o endereço no celular conectado à mesma rede. A senha muda ao reconectar. O painel usa HTTP e autenticação básica, portanto utilize-o em uma rede local confiável e evite expor a porta da placa à internet.
+
+O painel mostra hash, temperatura, tempo ligada, sessão, falhas, dados da pool Wi-Fi, memória e relatório de 24 horas. No modo **A**, o Companion oferece as telas **Histórico** e **Monitor da placa** por USB. A tela **Mineração** mostra as estatísticas da pool usada pelo computador.
+
+O histórico registra médias de 5 minutos e salva checkpoints a cada 15 minutos. O relatório usa o relógio sincronizado pela rede ou pelo Companion e indica o tempo coberto. As bordas do relatório são estimadas por hora. Dados desde o último checkpoint podem ser perdidos ao desligar a placa. Shares são contadas quando a pool responde.
+
+## Mochila e chefes especiais
+
+A mochila começa com 20 espaços e ganha mais 20 nos níveis 15, 30, 45 e seguintes. No modo Wi-Fi, a conexão ativa o modo 100% AFK e retoma o jogo. O AFK exclui permanentemente equipamentos inferiores, preservando relíquias e companheiros.
+
+Cada sala de chefe tem 30% de chance de gerar um chefe especial. Os chefes das fases 40, 80, 120 e seguintes são especiais garantidos. Cada chefe especial derruba uma relíquia de raridade lendária ou superior.
+
+No modo AFK, o ateliê distribui pontos de habilidade, funde três equipamentos do mesmo tipo e raridade usando uma essência e melhora peças equipadas com ouro. Ele mantém 24 de ouro em reserva e verifica melhorias a cada cinco segundos. O filtro de raridade continua ativo. A árvore inclui talentos que aumentam as chances de itens secretos e cósmicos de chefes e relíquias.
+
 ## Baixar o aplicativo
 
-[**Infinite Dungeon Companion para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.12/Infinite-Dungeon-Companion-0.9.12-windows-x64.zip)
+[**Infinite Dungeon Companion para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.20/Infinite-Dungeon-Companion-0.9.20-windows-x64.zip)
 
 Extraia o ZIP e abra o executável. O aplicativo requer Microsoft WebView2 Runtime.
 

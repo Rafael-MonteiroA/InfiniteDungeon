@@ -2,14 +2,17 @@
 #include <ArduinoJson.h>
 #include "Communication.h"
 #include "Equipment.h"
+#include "ItemEnchant.h"
 #include "SaveManager.h"
 #include "Skills.h"
 #include "Appearance.h"
 #include "WorldGenerator.h"
 #include "AdventureSystems.h"
 #include "Mining.h"
+#include "Diagnostics.h"
 #include <cstring>
 #include <esp_system.h>
+#include <sys/time.h>
 namespace dungeon {
 bool Communication::flushResponse() {
  if(!outgoing.length()) return true;
@@ -48,6 +51,15 @@ void Communication::respond(Game& g,const char* line) {
  bool ok=!err; JsonObject data=out["data"].to<JsonObject>();
  if(!ok) out["error"]="invalid_json";
  else if(!strcmp(type,"MINING_STOP")) miningStop();
+ else if(!strcmp(type,"SET_CLOCK")) {
+  uint64_t epoch=req["payload"]["epoch"]|uint64_t(0);
+  if(epoch<1700000000ULL || epoch>4102444800ULL) {ok=false;out["error"]="invalid_clock";}
+  else {timeval tv{time_t(epoch),0};if(settimeofday(&tv,nullptr)!=0){ok=false;out["error"]="clock_failed";}}
+ }
+ else if(!strcmp(type,"REPORT_SHARE")) {
+  if(!req["payload"]["accepted"].is<bool>()) {ok=false;out["error"]="invalid_share";}
+  else diagnosticsShare(req["payload"]["accepted"].as<bool>());
+ }
  else if(!strcmp(type,"MINING_JOB")) {
   if(!miningJob(req["payload"]["header"]|"",req["payload"]["target"]|"",req["payload"]["nonce"]|0u)) {
    ok=false;out["error"]="invalid_mining_job";
@@ -58,6 +70,48 @@ void Communication::respond(Game& g,const char* line) {
   data["active"]=miningActive();data["thermalPause"]=miningThermalPause();
   data["found"]=miningFound();data["nonce"]=miningNonce();data["nextNonce"]=miningNextNonce();
   data["hashes"]=miningHashes();data["temperature"]=temperatureRead();data["uptimeMs"]=millis();
+ }
+ else if(!strcmp(type,"GET_HISTORY")) {
+  static HistoryPoint points[HistoryCapacity];
+  size_t count=diagnosticsHistory(points,HistoryCapacity);
+  size_t offset=req["payload"]["offset"]|0u;
+  data["total"]=count;
+  JsonArray rows=data["points"].to<JsonArray>();
+  for(size_t i=offset;i<count && i<offset+24;i++) {
+   JsonArray row=rows.add<JsonArray>();
+   row.add(points[i].epoch);row.add(points[i].rate);
+   if(points[i].temperatureDeci==INT16_MIN)row.add(nullptr);
+   else row.add(points[i].temperatureDeci/10.0);
+  }
+ }
+ else if(!strcmp(type,"GET_DIAGNOSTICS")) {
+  auto s=diagnosticsSnapshot();
+  data["uptimeMs"]=s.uptimeMs;data["sessionMs"]=s.sessionMs;data["miningMs"]=s.miningMs;
+  data["sessionActive"]=s.sessionActive;data["hashing"]=s.hashing;
+  data["poolConnected"]=s.poolConnected;data["difficulty"]=s.difficulty;
+  data["accepted"]=s.accepted;data["rejected"]=s.rejected;
+  data["rate"]=s.rate;data["temperature"]=s.temperature;
+  data["heap"]=s.heap;data["minimumHeap"]=s.minimumHeap;
+  data["largestHeap"]=s.largestHeap;data["totalHeap"]=s.totalHeap;
+  data["freePsram"]=s.freePsram;data["totalPsram"]=s.totalPsram;
+ }
+ else if(!strcmp(type,"GET_EVENTS")) {
+  static DiagnosticEvent events[EventCapacity];
+  size_t count=diagnosticsEvents(events,EventCapacity),offset=req["payload"]["offset"]|0u;
+  data["total"]=count;JsonArray rows=data["events"].to<JsonArray>();
+  for(size_t i=offset;i<count && i<offset+16;i++) {
+   JsonObject row=rows.add<JsonObject>();row["epoch"]=events[i].epoch;
+   row["uptime"]=events[i].uptimeSeconds;row["count"]=events[i].count;
+   row["name"]=diagnosticsEventName(events[i].code);
+  }
+ }
+ else if(!strcmp(type,"GET_DAILY")) {
+  auto r=diagnosticsDailyReport();
+  data["clockReady"]=r.clockReady;data["observedSeconds"]=r.observedSeconds;
+  data["hashingSeconds"]=r.hashingSeconds;data["accepted"]=r.accepted;data["rejected"]=r.rejected;
+  data["failures"]=r.failures;data["averageRate"]=r.averageRate;
+  data["hasTemperature"]=r.hasTemperature;data["averageTemperature"]=r.averageTemperature;
+  data["minimumTemperature"]=r.minimumTemperature;data["maximumTemperature"]=r.maximumTemperature;
  }
  else if(!g.progress.classId && strncmp(type,"GET_",4) && strcmp(type,"CREATE_CHARACTER") && strcmp(type,"RESET_CHARACTER")) {
   ok=false; out["error"]="character_required";
@@ -91,14 +145,25 @@ void Communication::respond(Game& g,const char* line) {
   if(!equipRelic(g.progress,req["payload"]["index"]|0u,req["payload"]["slot"]|99u)) {ok=false;out["error"]="invalid_relic";}
   else saveProgress(g.progress);
  }
+ else if(!strcmp(type,"FORGE_ENCHANT") || !strcmp(type,"FORGE_GEM")) {
+  int result=forgeItem(g.progress,req["payload"]["id"]|0u,req["payload"]["choice"]|99u,!strcmp(type,"FORGE_GEM"));
+  if(result<0) {ok=false;out["error"]="forge_unavailable";}
+  else {
+   data["forged"]=result==1;
+   if(result==1 && g.progress.autoGear)setAutoGear(g.progress,true);
+   if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}
+  }
+ }
  else if(!strcmp(type,"FUSE_GEAR")) {
   if(!fuseGear(g.progress,req["payload"]["a"]|0u,req["payload"]["b"]|0u,req["payload"]["c"]|0u)) {ok=false;out["error"]="invalid_fusion";}
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.12"; data["level"]=g.progress.level;
+  data["protocol"]="1.0"; data["firmware"]="0.9.20"; data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
+  data["fragments"]=g.progress.fragments;
   data["autoGear"]=bool(g.progress.autoGear);
+  data["workshopRevision"]=g.workshopRevision;data["skillPoints"]=availablePoints(g.progress);
   data["companionOwned"]=g.progress.companionOwned; data["foundCompanion"]=g.room.foundCompanion;
   data["characterRequired"]=!g.progress.classId;
   data["hp"]=g.hero.hp; data["maxHp"]=g.hero.maxHp; data["xp"]=g.progress.xp;
@@ -106,7 +171,7 @@ void Communication::respond(Game& g,const char* line) {
   data["floor"]=g.progress.mapX+1; data["chapter"]=g.progress.mapX/10+1;
   data["bestFloor"]=g.progress.bestFloor; data["bossKills"]=g.progress.bossKills;
   data["deaths"]=g.progress.deaths; data["potions"]=g.progress.potions;
-  data["paused"]=g.paused; data["state"]=g.moodName(); data["profile"]=int(g.profile);
+  data["paused"]=g.paused;data["saveFailed"]=g.saveFailed; data["state"]=g.moodName(); data["profile"]=int(g.profile);
   data["biome"]=biomeName(g.room.biome);
   data["roomType"]=roomTypeName(g.room.type); data["mapX"]=g.progress.mapX; data["mapY"]=g.progress.mapY;
   data["specialBoss"]=g.room.type==RoomType::Boss && g.room.enemies[0].kind==Kind::Sovereign;
@@ -152,12 +217,9 @@ void Communication::respond(Game& g,const char* line) {
  } else if(!strcmp(type,"GET_MARKET")) {
   data["potionPrice"]=PotionPrice; data["gearPrice"]=GearPrice;
   data["maxPotions"]=MaxPotions; data["maxPower"]=MaxGearPower;
-  bool space=false; for(const auto &item:g.progress.gear) if(!item.id) space=true;
-  data["gearSpace"]=space;
+  data["gearSpace"]=g.progress.autoGear || inventoryHasSpace(g.progress);
   JsonArray upgrades=data["upgrades"].to<JsonArray>();
-  for(const auto &item:g.progress.gear) if(item.id) {
-   JsonObject row=upgrades.add<JsonObject>(); row["id"]=item.id; row["price"]=upgradePrice(item);
-  }
+  // Current clients receive upgrade prices with each inventory page.
  } else if(!strcmp(type,"BUY_POTION") || !strcmp(type,"BUY_GEAR") || !strcmp(type,"UPGRADE_GEAR")) {
   bool changed=!strcmp(type,"BUY_POTION") ? buyPotion(g.progress)
    :!strcmp(type,"BUY_GEAR") ? buyGear(g.progress)
@@ -166,6 +228,11 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  } else if(!strcmp(type,"GET_INVENTORY")) {
   data["potions"]=g.progress.potions;
+  data["fragments"]=g.progress.fragments;
+  data["capacity"]=inventoryCapacity(g.progress.level);
+  uint32_t total=0;for(const auto &item:g.progress.gear)if(item.id)total++;
+  data["totalItems"]=total;
+  uint32_t offset=req["payload"]["offset"]|0u,index=0,returned=0;
   data["autoGear"]=bool(g.progress.autoGear);
   data["relicSlots"].to<JsonArray>();
   for(auto slot:g.progress.relicSlots) data["relicSlots"].add(slot);
@@ -174,21 +241,29 @@ void Communication::respond(Game& g,const char* line) {
    JsonObject row=relics.add<JsonObject>(); row["index"]=i+1; row["family"]=i/8;
    row["rarity"]=rarityName(i%8); row["count"]=g.progress.relics[i];
   }
-  data["autoDiscardMask"]=g.progress.autoDiscardMask; data["autoDiscardBoss"]=bool(g.progress.autoDiscardBoss);
+  data["autoDiscardMask"]=g.progress.autoDiscardMask; data["autoDiscardBoss"]=true;
   data["autoDiscarded"]=g.progress.autoDiscarded;
   if(g.progress.pendingBossLoot.id) {
    const auto &item=g.progress.pendingBossLoot; JsonObject row=data["pendingBossLoot"].to<JsonObject>();
    row["id"]=item.id; row["kind"]=item.kind; row["name"]=classGearName(g.progress.classId,item.kind);
-   row["rarity"]=rarityName(item.rarity); row["power"]=item.power; row["equipped"]=false;
+   row["rarity"]=rarityName(item.rarity); row["power"]=item.power; row["effectivePower"]=effectivePower(item); row["equipped"]=false;
    unsigned count=1; for(const auto &queued:g.progress.queuedBossLoot) if(queued.id) count++;
    data["pendingBossCount"]=count;
   }
   JsonArray items=data["items"].to<JsonArray>();
   for(const auto &item:g.progress.gear) if(item.id) {
+   if(index++<offset)continue;
+   if(returned++>=16)break;
    JsonObject row=items.add<JsonObject>(); row["id"]=item.id; row["kind"]=item.kind;
    row["name"]=classGearName(g.progress.classId,item.kind); row["rarity"]=rarityName(item.rarity); row["power"]=item.power;
+   row["effectivePower"]=effectivePower(item);
+   auto details=itemDetails(g.progress,item);
+   row["affix"]=static_cast<uint32_t>(details.affix);row["gem"]=static_cast<uint32_t>(details.gem);
+   row["set"]=details.set;row["forged"]=hasItemMod(g.progress,item.id);
+   row["enchantChance"]=forgeChance(item.rarity,false);row["gemChance"]=forgeChance(item.rarity,true);
    if(item.kind==0 && item.rarity>=4) row["effect"]=(item.id%2)?"leech":"frost";
    row["equipped"]=item.kind<GearSlots && g.progress.equipped[item.kind]==item.id;
+   row["upgradePrice"]=upgradePrice(item);
   }
  } else if(!strcmp(type,"SET_AUTO_DISCARD")) {
   uint32_t mask=req["payload"]["mask"]|256u;

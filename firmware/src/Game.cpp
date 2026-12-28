@@ -3,6 +3,7 @@
 #include "Physics.h"
 #include "Combat.h"
 #include "Equipment.h"
+#include "ItemEnchant.h"
 #include "Skills.h"
 #include "AdventureSystems.h"
 #include <cmath>
@@ -15,8 +16,8 @@ static void doorPosition(uint8_t d,float& x,float& y) {
 }
 void Game::begin(const Progress& p) {
  progress=p; progress.bestFloor=std::max(progress.bestFloor,progress.mapX+1);
- hero=Hero{}; hero.maxHp=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0); hero.hp=hero.maxHp;
- potionCooldown=0; paused=false; checkpoint=false; mood=Mood::Explore;
+ hero=Hero{}; hero.maxHp=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0)+(hasSkill(progress,Skill::IronHeart)?20:0)+equipmentBonuses(progress).get(ItemStat::Health); hero.hp=hero.maxHp;
+ workshopTime=0;workshopRevision=0; paused=false; checkpoint=false; mood=Mood::Explore;
  restartRoom();
 }
 void Game::restartRoom(uint8_t entrance) {
@@ -55,15 +56,20 @@ void Game::enterDoor(uint8_t d) {
 }
 void Game::tick(float dt) {
  checkpoint=false; if(paused || !progress.classId) return;
- float expectedMax=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0);
- if(expectedMax>hero.maxHp) { hero.hp+=expectedMax-hero.maxHp; hero.maxHp=expectedMax; }
+ workshopTime-=dt;
+ if(progress.autoGear && workshopTime<=0) {
+  workshopTime=5;
+  if(autoWorkshop(progress)){checkpoint=true;workshopRevision++;}
+ }
+ auto bonuses=equipmentBonuses(progress);
+ float expectedMax=100+(progress.level-1)*10+(hasSkill(progress,Skill::Fortitude)?10:0)+(hasSkill(progress,Skill::IronHeart)?20:0)+bonuses.get(ItemStat::Health);
+ if(expectedMax!=hero.maxHp) {hero.maxHp=expectedMax;hero.hp=std::min(hero.hp,hero.maxHp);}
  if(hero.hp<=0) {
   mood=Mood::Dead; progress.deaths++; progress.room=0; progress.mapX=0; progress.mapY=0;
   progress.branchMask=0; progress.spineFlags=0; hero.hp=hero.maxHp; hero.cooldown=0;
-  potionCooldown=0; restartRoom(); checkpoint=true; return;
+  restartRoom(); checkpoint=true; return;
  }
  if(claimBossLoot(progress)) checkpoint=true;
- potionCooldown=std::max(0.f,potionCooldown-dt);
  companionTime+=dt;
  if(companionTime>=5) {
   companionTime-=5;
@@ -74,11 +80,15 @@ void Game::tick(float dt) {
   hero.hp=std::min(hero.maxHp,hero.hp+20); secondWindUsed=true; mood=Mood::Heal;
  }
  if(hasSkill(progress,Skill::Regen)) {
-  regenTime+=dt; if(regenTime>=3) { regenTime-=3; hero.hp=std::min(hero.maxHp,hero.hp+1+(hasSkill(progress,Skill::Vitality)?2:0)); }
+  regenTime+=dt; if(regenTime>=3) { regenTime-=3; hero.hp=std::min(hero.maxHp,hero.hp+1+(hasSkill(progress,Skill::Vitality)?2:0)+(hasSkill(progress,Skill::Restoration)?1:0)); }
  }
- if(hero.hp<hero.maxHp*0.35f && progress.potions && potionCooldown<=0) {
-  progress.potions--; hero.hp=std::min(hero.maxHp,hero.hp+35+(hasSkill(progress,Skill::Alchemist)?15:0)+(hasSkill(progress,Skill::Herbalist)?20:0)); mood=Mood::Heal;
-  potionCooldown=6;
+ if(progress.potions && hero.hp<hero.maxHp) {
+  uint32_t healing=potionHealing(progress);
+  // A potion stronger than the entire health bar must still be usable while alive.
+  float threshold=healing>=hero.maxHp?hero.maxHp*0.5f:float(healing);
+  if(hero.maxHp-hero.hp>=threshold) {
+   progress.potions--;hero.hp=std::min(hero.maxHp,hero.hp+healing);mood=Mood::Heal;checkpoint=true;
+  }
  }
  float tx=hero.x,ty=hero.y,best=1000000; bool fighting=false;
  for(int i=0;i<room.enemyCount;i++) {
@@ -136,12 +146,16 @@ void Game::tick(float dt) {
   float dx=wayX-hero.x,dy=wayY-hero.y;
   if(std::abs(dx)>std::abs(dy)) hero.facing=dx>0?Facing::Right:Facing::Left;
   else if(std::abs(dy)>0.1f) hero.facing=dy>0?Facing::Down:Facing::Up;
-  float speed=Speed*(profile==Profile::Defensive?0.8f:1.f)+gearBonus(progress,GearKind::Boots)*2;
+  float speed=Speed*(profile==Profile::Defensive?0.8f:1.f)+gearBonus(progress,GearKind::Boots)*2+bonuses.get(ItemStat::Speed);
   if(hasSkill(progress,Skill::Fleet)) speed+=3;
   if(hasSkill(progress,Skill::Dash)) speed+=6;
   if(hasSkill(progress,Skill::Sprint)) speed+=4;
   if(hasSkill(progress,Skill::Quickstep) && hero.hp<hero.maxHp*0.4f) speed+=5;
   if(hasSkill(progress,Skill::Warpath) && fighting) speed+=5;
+  if(hasSkill(progress,Skill::SwiftPath)) speed+=5;
+  if(hasSkill(progress,Skill::BattleSprint) && fighting) speed+=4;
+  if(hasSkill(progress,Skill::DesperateSpeed) && hero.hp<hero.maxHp*0.4f) speed+=4;
+  if(hasSkill(progress,Skill::Windwalk)) speed*=1.1f;
   hero.moving=moveToward(room,hero.x,hero.y,wayX,wayY,speed*dt);
  }
  hazardTime=std::max(0.f,hazardTime-dt);

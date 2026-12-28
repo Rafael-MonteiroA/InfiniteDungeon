@@ -21,7 +21,7 @@ export function SkillTree({data,level,onUnlock}:{data:Skills,level:number,onUnlo
  <p>Explore os {catalog.length} talentos e seus pré-requisitos.</p>
  {supported<catalog.length&&<div className="skill-notice" role="status">
  <b>Firmware antigo detectado · {supported} de {catalog.length} habilidades disponíveis na placa.</b>
- <span>Todos os talentos estão visíveis. Atualize a LilyGO para o firmware 0.6 para desbloquear os demais.</span>
+ <span>Todos os talentos estão visíveis. Atualize a LilyGO para a versão 0.9.16 para desbloquear os novos.</span>
  </div>}
  <div className="branch-tabs" role="tablist" aria-label="Caminhos de habilidades">
  <button role="tab" aria-selected={branch===-1} className={branch===-1?'selected':''} onClick={()=>setBranch(-1)}>Todos · {catalog.length}</button>

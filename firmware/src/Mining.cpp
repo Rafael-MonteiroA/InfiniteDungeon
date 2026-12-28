@@ -52,6 +52,9 @@ void miningHeartbeat() {
 bool miningActive() {
  portENTER_CRITICAL(&miningMux);bool v=enabled && !thermal;portEXIT_CRITICAL(&miningMux);return v;
 }
+bool miningRunning() {
+ portENTER_CRITICAL(&miningMux);bool v=enabled || found;portEXIT_CRITICAL(&miningMux);return v;
+}
 bool miningFound() {
  portENTER_CRITICAL(&miningMux);bool v=found;portEXIT_CRITICAL(&miningMux);return v;
 }

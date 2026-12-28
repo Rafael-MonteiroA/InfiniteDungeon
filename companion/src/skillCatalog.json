@@ -254,5 +254,133 @@
     "level": 14,
     "prerequisite": 21,
     "branch": 3
+  },
+  {
+    "id": 32,
+    "name": "Aço temperado",
+    "description": "Aumenta todo o dano em 8%.",
+    "level": 16,
+    "prerequisite": 24,
+    "branch": 0
+  },
+  {
+    "id": 33,
+    "name": "Quebrador de reis",
+    "description": "Causa 10% de dano extra contra chefes.",
+    "level": 20,
+    "prerequisite": 32,
+    "branch": 0
+  },
+  {
+    "id": 34,
+    "name": "Mestre crítico",
+    "description": "Críticos causam mais 0,25 vezes o dano base.",
+    "level": 18,
+    "prerequisite": 8,
+    "branch": 0
+  },
+  {
+    "id": 35,
+    "name": "Última resistência",
+    "description": "Causa 10% de dano extra abaixo de 40% de vida.",
+    "level": 22,
+    "prerequisite": 10,
+    "branch": 0
+  },
+  {
+    "id": 36,
+    "name": "Coração de ferro",
+    "description": "Aumenta a vida máxima em 20.",
+    "level": 16,
+    "prerequisite": 26,
+    "branch": 1
+  },
+  {
+    "id": 37,
+    "name": "Aço ancestral",
+    "description": "Reduz o dano recebido em mais 2.",
+    "level": 20,
+    "prerequisite": 36,
+    "branch": 1
+  },
+  {
+    "id": 38,
+    "name": "Restauração",
+    "description": "A regeneração recupera mais 1 de vida.",
+    "level": 18,
+    "prerequisite": 27,
+    "branch": 1
+  },
+  {
+    "id": 39,
+    "name": "Elixires aprimorados",
+    "description": "Poções recuperam mais 10 de vida.",
+    "level": 20,
+    "prerequisite": 31,
+    "branch": 1
+  },
+  {
+    "id": 40,
+    "name": "Trilha dos ventos",
+    "description": "Aumenta a velocidade em 5.",
+    "level": 16,
+    "prerequisite": 28,
+    "branch": 2
+  },
+  {
+    "id": 41,
+    "name": "Arrancada",
+    "description": "Aumenta a velocidade em 4 durante o combate.",
+    "level": 20,
+    "prerequisite": 40,
+    "branch": 2
+  },
+  {
+    "id": 42,
+    "name": "Fuga veloz",
+    "description": "Aumenta a velocidade em 4 abaixo de 40% de vida.",
+    "level": 22,
+    "prerequisite": 18,
+    "branch": 2
+  },
+  {
+    "id": 43,
+    "name": "Passagem do vento",
+    "description": "Aumenta a velocidade de movimento em 10%.",
+    "level": 26,
+    "prerequisite": 41,
+    "branch": 2
+  },
+  {
+    "id": 44,
+    "name": "Caçador de segredos",
+    "description": "Chefes têm mais 0,5 ponto percentual de chance de item secreto.",
+    "level": 18,
+    "prerequisite": 30,
+    "branch": 3
+  },
+  {
+    "id": 45,
+    "name": "Caçador cósmico",
+    "description": "Chefes têm mais 0,1 ponto percentual de chance de item cósmico.",
+    "level": 24,
+    "prerequisite": 44,
+    "branch": 3
+  },
+  {
+    "id": 46,
+    "name": "Segredos profundos",
+    "description": "Adiciona mais 0,5 ponto percentual à chance de item secreto.",
+    "level": 28,
+    "prerequisite": 44,
+    "branch": 3
+  },
+  {
+    "id": 47,
+    "name": "Ressonância cósmica",
+    "description": "Adiciona mais 0,2 ponto percentual à chance de item cósmico.",
+    "level": 35,
+    "prerequisite": 45,
+    "branch": 3
   }
 ]

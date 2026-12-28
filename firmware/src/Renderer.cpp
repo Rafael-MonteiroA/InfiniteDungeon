@@ -19,8 +19,8 @@ void Renderer::drawStartupMenu() {
  s.print("Escolha o modo");
  s.setTextSize(1);s.setTextColor(0xE5C58A,0x2129);
  s.setCursor(24,79);s.print("A: USB - Companion no PC");
- s.setCursor(24,97);s.print("B: Wi-Fi - jogo e mineracao");
- s.setCursor(24,115);s.print("Padrao salvo apos 30 segundos.");
+ s.setCursor(24,97);s.print("B: Wi-Fi - jogo AFK e mineracao");
+ s.setCursor(24,115);s.print("AFK exclui equipamentos inferiores.");
  s.pushSprite(0,0);
 }
 void Renderer::drawWifiSetup(const WifiDisplay& d) {
@@ -140,7 +140,7 @@ static void enemyArt(TFT_eSprite& s,const Enemy& e,int x,int y,float t) {
  if(e.hitFlash>0) {s.setTextColor(0xFE20);s.drawNumber(int(e.lastDamage),x-5,y-15-int(e.hitFlash*10));}
  s.fillRect(x-7,y+8,14,2,0x2106);s.fillRect(x-7,y+8,int(14*std::max(0.f,e.hp)/e.maxHp),2,0xE986);
 }
-void Renderer::draw(const Game& g,float t,bool info,const char* wifiMessage) {
+void Renderer::draw(const Game& g,float t,bool info,const char* wifiMessage,const DashboardAccess* access) {
  auto &s=*frame; auto p=palettes[unsigned(g.room.biome)]; s.fillSprite(p.bg);
  for(int y=0;y<MapH;y++) for(int x=0;x<MapW;x++) drawTile(s,g,p,x,y,t);
  for(uint8_t d:{uint8_t(West),uint8_t(East),uint8_t(North),uint8_t(South)}) if(g.room.doors&d) doorArt(s,d,p);
@@ -198,7 +198,14 @@ void Renderer::draw(const Game& g,float t,bool info,const char* wifiMessage) {
   s.fillRect(94,24,int(132*std::max(0.f,boss.hp)/boss.maxHp),3,0xF986);
  }
  s.fillRect(0,166,int(320.f*g.progress.xp/(g.progress.level*40)),3,0xFE20);
- if(info) {
+ if(info && access && access->ready) {
+  s.fillRoundRect(29,28,262,116,5,p.bg);s.drawRoundRect(29,28,262,116,5,0xFE20);
+  s.setTextColor(0xFFFF,p.bg);s.setCursor(41,40);s.print("PAINEL WI-FI");
+  s.setCursor(41,58);s.printf("http://%s",access->address);
+  s.setCursor(41,75);s.print("Usuario: admin");
+  s.setCursor(41,92);s.printf("Senha: %s",access->password);
+  s.setCursor(41,115);s.print("B: fechar");
+ } else if(info) {
   s.fillRoundRect(47,38,226,86,5,p.bg);s.drawRoundRect(47,38,226,86,5,0xFE20);
   s.setTextColor(0xFFFF,p.bg);s.setCursor(58,49);s.print(biomeName(g.room.biome));
   s.setCursor(58,66);s.printf("Floor %lu  Chapter %lu",(unsigned long)(g.progress.mapX+1),(unsigned long)(g.progress.mapX/10+1));

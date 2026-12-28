@@ -1,13 +1,15 @@
 import React,{useState} from 'react';
 import {PixelArt,HeroArt,rarityColor} from './PixelArt';
-type Gear={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean,effect?:string};
-type Props={items:Gear[],appearance:number,classId:number,autoGear:boolean,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
+import {statText,setNames,setBonuses} from './ItemEnchant';
+type Gear={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,effect?:string,
+ affix?:number,gem?:number,set?:number,forged?:boolean};
+type Props={items:Gear[],capacity?:number,appearance:number,classId:number,autoGear:boolean,onEquip:(id:number)=>void,onRemove:(slot:number)=>void,onDiscard:(id:number)=>Promise<boolean>};
 const kinds=['Arma','Elmo','Armadura','Botas','Acessório'];
 const art=['weapon','helmet','armor','boots','accessory'];
 const rarityNames:Record<string,string>={Common:'Comum',Uncommon:'Incomum',Rare:'Raro',Epic:'Épico',Legendary:'Lendário',Mythic:'Mítico',Secret:'Secreto',Cosmic:'Cósmico'};
-function bonus(g:Gear){return g.power*(g.kind===0||g.kind===3?2:1);}
+function bonus(g:Gear){return (g.effectivePower??g.power)*(g.kind===0||g.kind===3?2:1);}
 function stat(k:number){return k===0||k===4?'ATK':k===3?'SPD':'DEF';}
-export function Gallery({items,appearance,classId,autoGear,onEquip,onRemove,onDiscard}:Props){
+export function Gallery({items,capacity,appearance,classId,autoGear,onEquip,onRemove,onDiscard}:Props){
  const [filter,setFilter]=useState('all');
  const [pendingDelete,setPendingDelete]=useState<number|null>(null);
  const [deleting,setDeleting]=useState(false);
@@ -20,7 +22,12 @@ export function Gallery({items,appearance,classId,autoGear,onEquip,onRemove,onDi
  <div className="slots">{kinds.map((name,k)=>{const item=equipped.find(i=>i.kind===k);return <div className="slot" key={k}>
  <PixelArt kind={artFor(k)} rarity={item?.rarity} size={38}/><span><b>{k===0?weapon:name}</b><small>{item?'+​'+bonus(item)+' '+stat(k):'Vazio'}</small></span>
  {item&&!autoGear&&<button onClick={()=>onRemove(k)}>Remover</button>}</div>})}</div></div>
- <div className="gallery-head"><div><h3>Inventário</h3><small>{items.length} / 12 espaços</small></div>
+ {equipped.some(i=>i.set)&&<div className="skill-grid">{setNames.slice(1).map((name,n)=>{
+  const count=equipped.filter(i=>i.set===n+1).length;
+  return count>0&&<div className="skill-card" key={name}><b>Conjunto {name} · {count}/5</b>
+   {setBonuses[n+1].map((b,j)=><small key={b}>{count>=(j===0?2:4)?'◆':'◇'} {b}</small>)}</div>;
+ })}</div>}
+ <div className="gallery-head"><div><h3>Inventário</h3><small>{capacity===undefined?items.length+' itens':items.length+' / '+capacity+' espaços'}</small></div>
  <select aria-label="Filtrar inventário" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos os itens</option><option value="equipped">Equipados</option>
  {Object.entries(rarityNames).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></div>
  <div className="item-grid">{shown.map(item=>{const current=equipped.find(i=>i.kind===item.kind);
@@ -29,6 +36,9 @@ export function Gallery({items,appearance,classId,autoGear,onEquip,onRemove,onDi
  <div className="item-image"><PixelArt kind={artFor(item.kind)} rarity={item.rarity} size={80}/></div>
  <small>{rarityNames[item.rarity]||item.rarity}</small><h3>{item.kind===0?weapon:item.name||kinds[item.kind]}</h3>
  <strong>+{bonus(item)} {stat(item.kind)}</strong>
+ {!!item.affix&&<small>✦ {statText(item.affix,item.rarity)}</small>}
+ {!!item.gem&&<small>◆ Gema · {statText(item.gem,item.rarity)}</small>}
+ {!!item.set&&<small>Conjunto {setNames[item.set]}</small>}
  {item.effect&&<small>{item.effect==='leech'?'Roubo de vida · 8% do dano':'Gelo · desacelera inimigos'}</small>}
  <p className={delta>=0?'gain':'loss'}>{item.equipped?'Equipado':current?(delta>0?'+':'')+delta+' '+stat(item.kind)+' vs. atual':'Slot livre'}</p>
  <div className="row">{!autoGear&&<button onClick={()=>item.equipped?onRemove(item.kind):onEquip(item.id)}>{item.equipped?'Remover':'Equipar'}</button>}

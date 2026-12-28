@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <vector>
 namespace dungeon {
 constexpr int MapW=20, MapH=9, TileSize=16, TileCount=MapW*MapH;
 constexpr float Tick=1.f/60, Speed=58, HeroRadius=4;
@@ -23,10 +24,19 @@ struct Hero {
 };
 enum class GearKind : uint32_t { Weapon, Helmet, Armor, Boots, Accessory };
 struct Gear { uint32_t id=0, kind=0, rarity=0, power=0; };
-constexpr int GearCapacity=12, GearSlots=5;
+enum class ItemStat : uint32_t { None, Attack, Critical, Leech, Defense, Health, Recovery, Speed, Evasion, Fortune, Count };
+// Only forged pieces need extra save data. Natural affixes are derived from the item ID.
+struct GearMod { uint32_t id=0, enchant=0, gem=0; };
+constexpr int GearCapacity=20, GearSlots=5;
+// Capacity grows at levels 15, 30, 45, ... . Storage is allocated as needed.
+inline uint32_t inventoryCapacity(uint32_t level) {
+ return GearCapacity*(1+(level>10000?10000:level)/15);
+}
 struct Progress {
  uint32_t seed=12345,room=0,level=1,xp=0,gold=0,kills=0,deaths=0,potions=2;
- Gear gear[GearCapacity]{}; uint32_t equipped[GearSlots]{}, nextGearId=1, skillMask=0, appearance=0;
+ std::vector<Gear> gear=std::vector<Gear>(GearCapacity);
+ uint32_t equipped[GearSlots]{}, nextGearId=1, appearance=0;
+ uint64_t skillMask=0;
  uint32_t mapX=0; int32_t mapY=0; uint32_t branchMask=0,spineFlags=0;
  uint32_t bestFloor=1,bossKills=0; Gear pendingBossLoot{};
  Gear queuedBossLoot[7]{};
@@ -37,6 +47,8 @@ struct Progress {
  uint32_t companionOwned=0, rescueValid=0, rescueX=0;
  int32_t rescueY=0; uint32_t rescueDeaths=0;
  uint32_t autoGear=0;
+ uint32_t fragments=0,forgeAttempts=0;
+ std::vector<GearMod> gearMods;
 };
 struct Room {
  Tile tiles[TileCount]{}; Enemy enemies[3]{}; int enemyCount=0;

@@ -19,8 +19,30 @@ static void checkPath(const Room& r,float x,float y,float tx,float ty) {
  assert(false && "path did not converge");
 }
 int main() {
+ assert(inventoryCapacity(1)==20 && inventoryCapacity(14)==20 && inventoryCapacity(15)==40 &&
+        inventoryCapacity(29)==40 && inventoryCapacity(30)==60);
+ Progress expanded;expanded.level=15;
+ for(unsigned i=0;i<40;i++)assert(awardGear(expanded,i+1));
+ assert(!awardGear(expanded,999) && !inventoryHasSpace(expanded));
+ Progress filteredAfk;setAutoGear(filteredAfk,true);
+ assert(setAutoDiscard(filteredAfk,255,true,false));
+ assert(awardGear(filteredAfk,1) && filteredAfk.autoDiscarded==1);
+ assert(awardBossLoot(filteredAfk,10) && filteredAfk.autoDiscarded==2);
+ for(const auto &g:filteredAfk.gear)assert(!g.id);
+ // Purchased gear bypasses the collection filter.
+ assert(awardGear(filteredAfk,2,false));
+ unsigned equippedCount=0;for(auto id:filteredAfk.equipped)if(id)equippedCount++;
+ assert(equippedCount==1);
  Progress gear; assert(awardGear(gear,1)); auto item=gear.gear[0];
  assert(equipGear(gear,item.id)); assert(gearBonus(gear,static_cast<GearKind>(item.kind))==int(item.power));
+ // Even a fully upgraded lower high-tier item loses to the next fresh tier.
+ for(unsigned r=4;r<7;r++) {
+  Gear lower{1,0,r,MaxGearPower},higher{2,0,r+1,r+2};
+  assert(effectivePower(higher)>effectivePower(lower));
+  Progress p;p.gear[0]=lower;p.gear[1]=higher;p.equipped[0]=1;
+  setAutoGear(p,true);assert(p.equipped[0]==2);
+  assert(gearBonus(p,GearKind::Weapon)==int(effectivePower(higher)));
+ }
  assert(!discardGear(gear,item.id)); assert(unequipGear(gear,item.kind)); assert(discardGear(gear,item.id));
  Progress trade; trade.gold=100;
  assert(buyPotion(trade) && trade.gold==88 && trade.potions==3);
@@ -43,10 +65,19 @@ int main() {
  assert(setAutoDiscard(filter,255,false,true));
  assert(filter.gear[0].id==protectedId && !filter.gear[1].id && filter.autoDiscarded==1);
  assert(awardGear(filter,3) && filter.autoDiscarded==2 && !filter.gear[1].id);
- assert(awardBossLoot(filter,10) && filter.gear[1].id);
- assert(setAutoDiscard(filter,255,true,false)); assert(awardBossLoot(filter,20) && filter.autoDiscarded==3);
- filter.gold=100; assert(buyGear(filter) && filter.gear[2].id);
- assert(setAutoDiscard(filter,0,false,false)); assert(awardGear(filter,4) && filter.gear[3].id);
+ assert(awardBossLoot(filter,10) && filter.autoDiscarded==3);
+ assert(setAutoDiscard(filter,255,true,false)); assert(awardBossLoot(filter,20) && filter.autoDiscarded==4);
+ filter.gold=100; assert(buyGear(filter) && filter.gear[1].id);
+ assert(setAutoDiscard(filter,0,false,false)); assert(awardGear(filter,4) && filter.gear[2].id);
+ Progress reserved;reserved.pendingBossLoot={1,0,5,6};reserved.queuedBossLoot[0]={2,1,6,7};
+ reserved.queuedBossLoot[1]={3,2,7,8};
+ assert(setAutoDiscard(reserved,(1u<<5)|(1u<<6),false,false));
+ assert(claimBossLoot(reserved) && reserved.autoDiscarded==2);
+ assert(reserved.gear[0].id==3 && !reserved.pendingBossLoot.id);
+ Progress purge;purge.gear[0]={1,0,5,6};purge.gear[1]={2,1,5,6};purge.equipped[0]=1;
+ purge.pendingBossLoot={3,2,5,6};purge.queuedBossLoot[0]={4,3,7,8};
+ assert(setAutoDiscard(purge,1u<<5,true,true));
+ assert(purge.gear[0].id==1 && !purge.gear[1].id && purge.autoDiscarded==2 && purge.pendingBossLoot.id==4);
  unsigned cosmic=0,secret=0,mythic=0,legendary=0;
  for(unsigned i=1;i<=100000;i++) {
   Progress drop; drop.seed=i; assert(awardBossLoot(drop,10));
@@ -58,9 +89,17 @@ int main() {
  assert(availablePoints(skills)==1); assert(!selectAppearance(skills,1)); skills.level=5; assert(selectAppearance(skills,1));
  Progress tree; tree.level=40;
  assert(!unlockSkill(tree,static_cast<unsigned>(Skill::Fortitude)));
- for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) assert(unlockSkill(tree,i));
+ for(unsigned i=0;i<32;i++) assert(unlockSkill(tree,i));
  assert(availablePoints(tree)==7 && !unlockSkill(tree,0) && !unlockSkill(tree,99));
  assert(tree.skillMask==0xffffffffu);
+ Progress workshop;workshop.level=60;workshop.autoGear=1;workshop.gold=200;workshop.essence=1;
+ workshop.gear[0]={1,0,1,3};workshop.gear[1]={2,0,1,2};workshop.gear[2]={3,0,1,2};
+ workshop.equipped[0]=1;workshop.nextGearId=4;
+ assert(autoWorkshop(workshop) && !workshop.essence && workshop.gold<200);
+ assert(workshop.equipped[0]==4 && workshop.gear[0].rarity==2 && workshop.gear[0].power==4);
+ assert(hasSkill(workshop,Skill::CosmicMastery) && hasSkill(workshop,Skill::SecretMastery));
+ assert(bossRarity(workshop,39,true)==7 && bossRarity(workshop,40,true)==6);
+ assert(bossRarity(workshop,329,true)==6 && bossRarity(workshop,330,true)==5);
  Game improved; improved.begin(tree);
  assert(improved.hero.maxHp==500 && improved.hero.hp==500);
  improved.progress.potions=0; improved.hero.hp=10; improved.tick(Tick);

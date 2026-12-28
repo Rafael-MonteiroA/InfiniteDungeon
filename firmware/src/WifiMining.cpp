@@ -2,6 +2,8 @@
 #include "WifiSetupPage.h"
 #include "TlsRoots.h"
 #include "Mining.h"
+#include "Dashboard.h"
+#include "Diagnostics.h"
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
@@ -58,6 +60,7 @@ String randomText(unsigned n) {
  return s;
 }
 void portal() {
+ dashboardStop();
  miningStop();
  WiFi.disconnect(true,false);WiFi.mode(WIFI_AP);
  String name="InfiniteDungeon-"+randomText(4),pass=randomText(12),token=randomText(24);
@@ -173,14 +176,16 @@ bool beginWork(const Work& w) {
  return miningJob(h.c_str(),t.c_str(),0);
 }
 void poolSession(const Settings& s,Client& client) {
- JsonDocument sub;sub.add("InfiniteDungeon/0.9.12");
+ JsonDocument sub;sub.add("InfiniteDungeon/0.9.20");
  JsonDocument auth;auth.add(s.user);auth.add(s.workerPass);
  if(!send(client,1,"mining.subscribe",sub)||!send(client,2,"mining.authorize",auth)) return;
  String extra1,line,pendingNotify;unsigned extraSize=0;uint64_t counter=0;
  bool authorized=false;double difficulty=1;
+ uint32_t pendingShares[32]={};
  Work work;uint32_t seq=3,lastStatus=millis(),lastMessage=millis();
  display(false,true,"Aguardando trabalho da pool");
  while(WiFi.status()==WL_CONNECTED && client.connected() && !setupRequested.load()) {
+  dashboardPoll();
   uint32_t now=millis();
   for(unsigned budget=0;client.available() && budget<4096;budget++) {
    int c=client.read();if(c<0)break;
@@ -191,15 +196,22 @@ void poolSession(const Settings& s,Client& client) {
    line="";lastMessage=now;
    uint32_t id=msg["id"]|0u;
    const char* method=msg["method"]|"";
+   if(id>=3) {
+    for(auto &pending:pendingShares)if(pending==id) {
+     diagnosticsShare(msg["result"].is<bool>() && msg["result"].as<bool>() && msg["error"].isNull());
+     pending=0;break;
+    }
+   }
    if(id==1) {
     JsonArrayConst r=msg["result"].as<JsonArrayConst>();
     extra1=r[1].as<String>();extraSize=r[2]|0u;
     if(!extra1.length() || extraSize<1 || extraSize>16) return;
    } else if(id==2) {
-    if(!(msg["result"]|false)) {display(false,true,"Identificador recusado");return;}
-    authorized=true;
+    if(!(msg["result"]|false)) {diagnosticsEvent(EventCode::PoolRejected);display(false,true,"Identificador recusado");return;}
+    authorized=true;diagnosticsPoolConnected(true);diagnosticsPoolDifficulty(difficulty);
    } else if(!strcmp(method,"mining.set_difficulty")) {
     difficulty=msg["params"][0].as<double>();
+    diagnosticsPoolDifficulty(difficulty);
    } else if(!strcmp(method,"mining.set_extranonce")) {
     extra1=msg["params"][0].as<String>();extraSize=msg["params"][1]|0u;
    } else if(!strcmp(method,"mining.notify")) {
@@ -222,7 +234,9 @@ void poolSession(const Settings& s,Client& client) {
     if(miningFound()) {
      uint32_t nonce=miningNonce();char n[9];snprintf(n,sizeof(n),"%08lx",(unsigned long)nonce);
      JsonDocument submit;submit.add(s.user);submit.add(work.id);submit.add(work.extra);submit.add(work.time);submit.add(n);
-     if(!send(client,seq++,"mining.submit",submit))return;
+     uint32_t shareId=seq++;
+     if(!send(client,shareId,"mining.submit",submit))return;
+     pendingShares[shareId%32]=shareId;
      uint32_t next=miningNextNonce();
      if(next!=UINT32_MAX) {
       String h=encodeHex(work.header,80),t=encodeHex(work.target,32);
@@ -243,34 +257,51 @@ void wifiTask(void*) {
  while(WiFi.status()!=WL_CONNECTED && uint32_t(millis()-started)<25000 && !setupRequested.load()) {
   vTaskDelay(pdMS_TO_TICKS(250));
  }
- if(WiFi.status()!=WL_CONNECTED || setupRequested.load()) {portal();vTaskDelete(nullptr);return;}
+ if(WiFi.status()!=WL_CONNECTED || setupRequested.load()) {
+  if(!setupRequested.load())diagnosticsEvent(EventCode::WifiConnectFailed);
+  portal();vTaskDelete(nullptr);return;
+ }
+ dashboardBegin();
+ configTime(0,0,"pool.ntp.org","time.google.com");
  if(s.tls) {
-  configTime(0,0,"pool.ntp.org","time.google.com");
   display(false,true,"Ajustando horario para TLS");
   started=millis();
-  while(time(nullptr)<1700000000 && uint32_t(millis()-started)<45000 && !setupRequested.load()) vTaskDelay(pdMS_TO_TICKS(250));
+  while(time(nullptr)<1700000000 && uint32_t(millis()-started)<45000 && !setupRequested.load()) {
+   dashboardPoll();vTaskDelay(pdMS_TO_TICKS(20));
+  }
  }
+ bool hadWifi=true;
  while(!setupRequested.load()) {
   if(WiFi.status()!=WL_CONNECTED) {
-   miningStop();display(false,false,"Reconectando ao Wi-Fi");
+   if(hadWifi)diagnosticsEvent(EventCode::WifiLost);
+   hadWifi=false;
+   dashboardStop();miningStop();display(false,false,"Reconectando ao Wi-Fi");
    WiFi.reconnect();vTaskDelay(pdMS_TO_TICKS(5000));continue;
   }
+  hadWifi=true;
+  dashboardBegin();dashboardPoll();
   if(s.tls && time(nullptr)<1700000000) {
    configTime(0,0,"pool.ntp.org","time.google.com");
-   display(false,true,"Falha no horario TLS");vTaskDelay(pdMS_TO_TICKS(10000));continue;
+   display(false,true,"Falha no horario TLS");
+   for(int i=0;i<500 && !setupRequested.load();i++){dashboardPoll();vTaskDelay(pdMS_TO_TICKS(20));}
+   continue;
   }
   display(false,true,"Conectando a pool");
   if(s.tls) {
    WiFiClientSecure client;client.setCACert(DungeonTlsRoots);client.setHandshakeTimeout(10);
-   if(client.connect(s.host.c_str(),s.port,8000)) {poolSession(s,client);client.stop();}
-   else display(false,true,"Falha TLS ou conexao");
+   if(client.connect(s.host.c_str(),s.port,8000)) {
+    poolSession(s,client);diagnosticsPoolConnected(false);client.stop();
+    if(!setupRequested.load())diagnosticsEvent(EventCode::PoolDisconnected);
+   } else {diagnosticsEvent(EventCode::TlsFailed);display(false,true,"Falha TLS ou conexao");}
   } else {
    WiFiClient client;
-   if(client.connect(s.host.c_str(),s.port,8000)) {poolSession(s,client);client.stop();}
-   else display(false,true,"Falha ao conectar a pool");
+   if(client.connect(s.host.c_str(),s.port,8000)) {
+    poolSession(s,client);diagnosticsPoolConnected(false);client.stop();
+    if(!setupRequested.load())diagnosticsEvent(EventCode::PoolDisconnected);
+   } else {diagnosticsEvent(EventCode::PoolConnectFailed);display(false,true,"Falha ao conectar a pool");}
   }
   miningStop();
-  for(int i=0;i<50 && !setupRequested.load();i++) vTaskDelay(pdMS_TO_TICKS(100));
+  for(int i=0;i<250 && !setupRequested.load();i++){dashboardPoll();vTaskDelay(pdMS_TO_TICKS(20));}
  }
  portal();vTaskDelete(nullptr);
 }

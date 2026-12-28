@@ -16,4 +16,5 @@ button{margin-top:20px;background:#e0ad52;color:#26180c;font-weight:bold}p{color
 <label>Endereco publico BTC e worker</label><input name="user" placeholder="endereco.worker" maxlength="128" required autocomplete="off">
 <label>Senha do worker</label><input name="poolPass" value="x" type="password" maxlength="64" autocomplete="new-password">
 <p>Use somente o endereco publico. Nunca informe chave privada ou frase-semente.</p>
+<p>Ao conectar ao Wi-Fi, o modo 100% AFK é ativado. Ele gasta ouro, essências e pontos de habilidade em melhorias e pode excluir equipamentos inferiores. Relíquias e companheiros são preservados.</p>
 <button type="submit">Salvar e iniciar</button></form></main></body></html>)HTML";

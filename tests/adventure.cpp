@@ -25,7 +25,7 @@ int main() {
  afk.equipped[0]=1; afk.pendingBossLoot={4,0,2,3}; afk.nextGearId=5;
  setAutoGear(afk,true);
  assert(afk.autoGear && afk.equipped[0]==2 && afk.equipped[1]==3 && !afk.pendingBossLoot.id);
- assert(afk.autoDiscarded==2 && afk.companion==2 && afk.companionOwned==3 && afk.relics[4]==2);
+ assert(afk.autoDiscarded==0 && afk.companion==2 && afk.companionOwned==3 && afk.relics[4]==2);
  assert(setAutoDiscard(afk,255,true,false)); assert(awardGear(afk,42));
  assert(awardBossLoot(afk,10) && !afk.pendingBossLoot.id);
  setAutoGear(afk,false); assert(!afk.autoGear);
@@ -50,12 +50,13 @@ int main() {
   for(int i=0;i<room.enemyCount;i++) n+=room.enemies[i].elite;
   assert(n<=1); elite+=n;
  }
- assert(special>850 && special<1150 && elite>850 && elite<1150);
+ assert(special>5700 && special<6300 && elite>850 && elite<1150);
+ for(unsigned seed=1;seed<=1000;seed++) assert(generateRoom(seed,39).enemies[0].kind==Kind::Sovereign);
  Room boss; boss.enemyCount=1; auto &e=boss.enemies[0];
  e.kind=Kind::Sovereign;e.alive=true;e.hp=1;e.maxHp=100;e.x=30;e.y=72;
  Hero h; Mood mood=Mood::Explore; Progress reward;
  stepCombat(h,boss,reward,Tick,mood);
- unsigned drops=0; for(auto n:reward.relics) drops+=n;
+ unsigned drops=0;for(unsigned i=0;i<24;i++){drops+=reward.relics[i];if(reward.relics[i])assert(i%8>=4);}
  assert(drops==1 && reward.bossKills==1);
  std::puts("Character, companions, relics, fusion and encounter rates passed.");
 }

@@ -6,6 +6,7 @@ bool miningJob(const char* header,const char* target,uint32_t nonce);
 void miningStop();
 void miningHeartbeat();
 bool miningActive();
+bool miningRunning();
 bool miningFound();
 uint32_t miningNonce();
 uint32_t miningNextNonce();

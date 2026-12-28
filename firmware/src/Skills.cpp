@@ -32,21 +32,50 @@ static const SkillDefinition definitions[]={
  {"Marcha de guerra","Aumenta a velocidade em 5 enquanto houver inimigos.",13,19,2},
  {"Mestre das armadilhas","Anula o dano das armadilhas.",14,17,2},
  {"Mercador de guerra","Baús concedem mais 50% do ouro base.",13,23,3},
- {"Ervas antigas","Poções recuperam mais 20 de vida.",14,21,3}
+ {"Ervas antigas","Poções recuperam mais 20 de vida.",14,21,3},
+ {"Aço temperado","Aumenta todo o dano em 8%.",16,24,0},
+ {"Quebrador de reis","Causa 10% de dano extra contra chefes.",20,32,0},
+ {"Mestre crítico","Críticos causam mais 0,25 vezes o dano base.",18,8,0},
+ {"Última resistência","Causa 10% de dano extra abaixo de 40% de vida.",22,10,0},
+ {"Coração de ferro","Aumenta a vida máxima em 20.",16,26,1},
+ {"Aço ancestral","Reduz o dano recebido em mais 2.",20,36,1},
+ {"Restauração","A regeneração recupera mais 1 de vida.",18,27,1},
+ {"Elixires aprimorados","Poções recuperam mais 10 de vida.",20,31,1},
+ {"Trilha dos ventos","Aumenta a velocidade em 5.",16,28,2},
+ {"Arrancada","Aumenta a velocidade em 4 durante o combate.",20,40,2},
+ {"Fuga veloz","Aumenta a velocidade em 4 abaixo de 40% de vida.",22,18,2},
+ {"Passagem do vento","Aumenta a velocidade de movimento em 10%.",26,41,2},
+ {"Caçador de segredos","Chefes têm mais 0,5 ponto percentual de chance de item secreto.",18,30,3},
+ {"Caçador cósmico","Chefes têm mais 0,1 ponto percentual de chance de item cósmico.",24,44,3},
+ {"Segredos profundos","Adiciona mais 0,5 ponto percentual à chance de item secreto.",28,44,3},
+ {"Ressonância cósmica","Adiciona mais 0,2 ponto percentual à chance de item cósmico.",35,45,3}
 };
 static_assert(sizeof(definitions)/sizeof(definitions[0])==static_cast<unsigned>(Skill::Count),"skill count");
-static_assert(static_cast<unsigned>(Skill::Count)<=32,"skill mask capacity");
+static_assert(static_cast<unsigned>(Skill::Count)<=64,"skill mask capacity");
 const SkillDefinition& skillDefinition(unsigned i) { return definitions[i<static_cast<unsigned>(Skill::Count)?i:0]; }
-bool hasSkill(const Progress& p,Skill s) { return (p.skillMask & (1u<<static_cast<unsigned>(s)))!=0; }
+bool hasSkill(const Progress& p,Skill s) {
+ unsigned i=static_cast<unsigned>(s);return i<64 && (p.skillMask & (uint64_t(1)<<i))!=0;
+}
 unsigned availablePoints(const Progress& p) {
- unsigned used=0; for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) if(p.skillMask&(1u<<i)) used++;
+ unsigned used=0; for(unsigned i=0;i<static_cast<unsigned>(Skill::Count);i++) if(p.skillMask&(uint64_t(1)<<i)) used++;
  return p.level>used+1?p.level-used-1:0;
 }
 bool unlockSkill(Progress& p,unsigned i) {
- if(i>=static_cast<unsigned>(Skill::Count) || (p.skillMask&(1u<<i)) || !availablePoints(p)) return false;
+ if(i>=static_cast<unsigned>(Skill::Count) || (p.skillMask&(uint64_t(1)<<i)) || !availablePoints(p)) return false;
  const auto &d=definitions[i];
- if(p.level<d.level || (d.prerequisite>=0 && !(p.skillMask&(1u<<d.prerequisite)))) return false;
- p.skillMask|=1u<<i; return true;
+ if(p.level<d.level || (d.prerequisite>=0 && !(p.skillMask&(uint64_t(1)<<d.prerequisite)))) return false;
+ p.skillMask|=uint64_t(1)<<i; return true;
+}
+bool autoSpendSkills(Progress& p) {
+ // Early survivability, then treasure talents and the remaining combat paths.
+ static const unsigned priority[]={0,1,2,3,6,7,20,22,23,30,44,45,46,47,12,13,14,15,26,27,36,37,38,
+  8,9,10,11,24,25,32,33,34,35,4,5,16,17,18,19,28,29,40,41,42,43,21,31,39};
+ bool changed=false,progress=true;
+ while(availablePoints(p) && progress) {
+  progress=false;
+  for(unsigned i:priority) if(unlockSkill(p,i)){changed=true;progress=true;break;}
+ }
+ return changed;
 }
 const char* biomeName(Biome b) {
  static const char* names[]={"Forgotten Crypt","Dark Cavern","Ancient Castle","Infernal Depths","Frozen Dungeon"};

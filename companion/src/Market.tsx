@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {PixelArt} from './PixelArt';
-type Item={id:number,kind:number,name:string,rarity:string,power:number,equipped:boolean};
+type Item={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,upgradePrice?:number};
 export type MarketData={potionPrice:number,gearPrice:number,maxPotions:number,maxPower:number,gearSpace:boolean,upgrades:{id:number,price:number}[]};
 const art=['weapon','helmet','armor','boots','accessory'];
 const names=['Arma','Elmo','Armadura','Botas','Acessório'];
@@ -21,9 +21,9 @@ export function Market({data,supported,gold,potions,items,classId=1,onAction}:{d
  <div className="skill-group"><div className="skill-group-heading"><span className="skill-seal">✦</span><h3>Forja</h3></div>
  <p>Melhore o poder de uma peça equipada ou guardada até +{data.maxPower}.</p>
  <div className="skill-grid">{items.map(item=>{
- const price=data.upgrades.find(u=>u.id===item.id)?.price||0;
+ const price=item.upgradePrice??data.upgrades.find(u=>u.id===item.id)?.price??0;
  return <article className="skill-card" key={item.id}>
- <div className="row"><PixelArt kind={item.kind===0?(classId===2?'daggers':classId===3?'staff':'weapon'):art[item.kind]} rarity={item.rarity} size={40}/><b>{item.kind===0?(classId===2?'Adagas':classId===3?'Cajado':names[0]):names[item.kind]} +{item.power}</b></div>
+ <div className="row"><PixelArt kind={item.kind===0?(classId===2?'daggers':classId===3?'staff':'weapon'):art[item.kind]} rarity={item.rarity} size={40}/><b>{item.kind===0?(classId===2?'Adagas':classId===3?'Cajado':names[0]):names[item.kind]} +{item.effectivePower??item.power}</b></div>
  <small>{item.equipped?'Equipado':'No inventário'}</small>
  <button disabled={busy||!price||gold<price} onClick={()=>void trade('UPGRADE_GEAR',{id:item.id})}>{price?'Melhorar · '+price+' ouro':'Poder máximo'}</button></article>;
  })}</div>{!items.length&&<p>Encontre ou compre uma peça para melhorar.</p>}</div>

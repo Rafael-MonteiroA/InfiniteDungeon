@@ -7,7 +7,7 @@ static void optimize(Progress& p) {
  for(auto &g:p.gear) if(g.id) {
   auto slot=g.kind; if(slot>=GearSlots) continue;
   int current=gearBonus(p,static_cast<GearKind>(slot));
-  if(int(g.power)>current) equipGear(p,g.id);
+  if(int(effectivePower(g))>current) equipGear(p,g.id);
  }
  // Leave the best equipped pieces in place and make room for future rewards.
  for(auto &g:p.gear) if(g.id && p.equipped[g.kind]!=g.id) discardGear(p,g.id);

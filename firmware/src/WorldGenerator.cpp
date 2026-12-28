@@ -66,7 +66,9 @@ Room generateRoom(uint32_t seed,uint32_t x,int32_t y,uint32_t heroLevel) {
  float damageScale=(1.f+0.045f*float(x)+0.12f*float(chapter))*
   (1.f+std::min(1.4f,0.035f*float(heroLevel>0?heroLevel-1:0)));
  for(int i=0;i<r.enemyCount;i++) {
-  Kind k=boss?(mix(spine^0xa57f31u)%100<5?Kind::Sovereign:Kind::King):pools[chapter%5][next(v)%4];
+  // A special boss is guaranteed on every fourth boss floor.
+  bool special=boss && ((chapter+1)%4==0 || mix(spine^0xa57f31u)%100<30);
+  Kind k=boss?(special?Kind::Sovereign:Kind::King):pools[chapter%5][next(v)%4];
   float hp=38;
   switch(k) {
    case Kind::King:hp=190;break;

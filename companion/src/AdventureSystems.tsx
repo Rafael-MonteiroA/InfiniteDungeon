@@ -3,7 +3,7 @@ import {HeroArt} from './PixelArt';
 import {CompanionPortrait} from './CompanionPortrait';
 type Action=(cmd:string,p?:object)=>Promise<boolean>;
 type Relic={index:number,family:number,rarity:string,count:number};
-type Item={id:number,kind:number,rarity:string,equipped:boolean};
+type Item={id:number,kind:number,rarity:string,equipped:boolean,forged?:boolean};
 const classes=[
  {name:'Guerreiro',desc:'Couraça reduz o dano recebido em 8%. Fúria aumenta o dano em 10% abaixo de metade da vida.'},
  {name:'Assassino',desc:'Ataca mais rápido. Golpe furtivo causa 25% de dano extra a cada terceiro ataque.'},
@@ -28,7 +28,7 @@ export function CreateCharacter({onAction,existing=false,supported=true,current=
  <HeroArt appearance={i} classId={i+1} equippedKinds={[0,1,2,3]}/><h3>{c.name}</h3><p>{c.desc}</p>
  <button onClick={()=>setChoice(i+1)}>{choice===i+1?'Selecionada':'Selecionar'}</button></article>)}</div>
  <label className="check-line"><input type="checkbox" checked={autoGear} onChange={e=>setAutoGear(e.target.checked)}/> Iniciar com modo 100% AFK de equipamentos</label>
- {autoGear&&<p>O modo AFK equipa melhorias e apaga permanentemente peças inferiores.</p>}
+ {autoGear&&<p>O AFK equipa melhorias, gasta ouro e essências em peças, distribui habilidades e pode apagar equipamentos inferiores.</p>}
  {!confirm?<button className="primary" disabled={busy||!supported} onClick={()=>existing?setConfirm(true):void start(false)}>{existing?'Nova jornada':'Iniciar jornada'}</button>:<div className="delete-confirm">
  <p>Esta ação apaga permanentemente o personagem atual. Digite APAGAR para confirmar.</p>
  <input aria-label="Confirmação da nova jornada" value={text} onChange={e=>setText(e.target.value)}/>
@@ -73,11 +73,11 @@ export function Relics({relics=[],slots=[0,0,0],onAction,supported=true}:{relics
 }
 export function Fusion({items,essence,onAction}:{items:Item[],essence:number,onAction:Action}){
  const [ids,setIds]=useState([0,0,0]),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false);
- const available=items.filter(i=>!i.equipped&&i.rarity!=='Cosmic');
+ const available=items.filter(i=>!i.equipped&&!i.forged&&i.rarity!=='Cosmic');
  const selected=ids.map(id=>available.find(i=>i.id===id));
  const valid=new Set(ids).size===3 && selected.every(Boolean) &&
   selected.every(i=>i?.kind===selected[0]?.kind&&i?.rarity===selected[0]?.rarity);
- return <section><h2>Fusão de equipamentos</h2><p>Funda três peças guardadas do mesmo tipo e raridade em uma peça da raridade seguinte. Custa uma essência de elite · {essence} disponível(is).</p>
+ return <section><h2>Fusão de equipamentos</h2><p>Funda três peças guardadas do mesmo tipo e raridade em uma peça da raridade seguinte. Peças encantadas ou com gemas ficam protegidas. Custa uma essência de elite · {essence} disponível(is).</p>
  <div className="skill-grid">{ids.map((id,n)=><label key={n}>Peça {n+1}<select value={id} onChange={e=>{setIds(ids.map((v,i)=>i===n?Number(e.target.value):v));setConfirm(false);}}>
  <option value={0}>Selecionar</option>{available.map(i=><option key={i.id} value={i.id}>#{i.id} · {['Arma','Elmo','Armadura','Botas','Acessório'][i.kind]} · {rarity[i.rarity]}</option>)}</select></label>)}</div>
  {!confirm?<button disabled={!valid||!essence} onClick={()=>setConfirm(true)}>Preparar fusão</button>:<div className="delete-confirm">

@@ -9,6 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 mod mining;
+mod mining_profile;
 type SerialLink = Arc<Mutex<Option<(String, Box<dyn serialport::SerialPort>)>>>;
 struct Link(SerialLink);
 static REQUEST_ID: AtomicU32 = AtomicU32::new(1);
@@ -128,7 +129,10 @@ fn main() {
             disconnect,
             mining::mining_start,
             mining::mining_stop,
-            mining::mining_status
+            mining::mining_status,
+            mining_profile::mining_profile_load,
+            mining_profile::mining_profile_save,
+            mining_profile::mining_profile_clear
         ])
         .run(tauri::generate_context!())
         .expect("Falha ao iniciar");

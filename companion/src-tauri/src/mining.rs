@@ -92,7 +92,7 @@ pub async fn mining_start(
   *g=Some(Session{stop,status,thread:handle});Ok(())
  }).await.map_err(|e|e.to_string())?
 }
-fn parse_pool(s: &str) -> Result<Url, String> {
+pub(crate) fn parse_pool(s: &str) -> Result<Url, String> {
     let u = Url::parse(s.trim()).map_err(|_| "URL da pool inválida.")?;
     if !matches!(u.scheme(), "stratum+ssl" | "stratum+tcp")
         || u.host_str().is_none()
@@ -340,11 +340,13 @@ fn run(
                 }
                 authorized = true;
             } else if id.is_some_and(|n| pending.remove(&n)) {
-                if msg["result"] == true {
+                let ok = msg["result"] == true && msg["error"].is_null();
+                if ok {
                     accepted += 1;
                 } else {
                     rejected += 1;
                 }
+                let _ = board(link, port, "REPORT_SHARE", json!({"accepted":ok}));
             } else {
                 match msg["method"].as_str().unwrap_or("") {
                     "mining.set_difficulty" => {
@@ -401,7 +403,7 @@ fn run(
             previous = Some((count, ms));
             update(
                 status,
-                json!({"rate":rate,"temperature":s["temperature"],"thermal":s["thermalPause"],"accepted":accepted,"rejected":rejected}),
+                json!({"rate":rate,"temperature":s["temperature"],"thermal":s["thermalPause"],"accepted":accepted,"rejected":rejected,"difficulty":difficulty,"sessionMs":started.elapsed().as_millis() as u64}),
             );
             if let Some(j) = job.as_ref() {
                 let next = s["nextNonce"].as_u64().unwrap_or(0) as u32;

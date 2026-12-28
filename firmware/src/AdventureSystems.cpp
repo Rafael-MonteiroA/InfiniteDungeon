@@ -1,5 +1,6 @@
 #include "AdventureSystems.h"
 #include "Equipment.h"
+#include "ItemEnchant.h"
 #include <algorithm>
 namespace dungeon {
 bool createCharacter(Progress& p,uint32_t id) {
@@ -59,7 +60,8 @@ void awardRelic(Progress& p,uint32_t salt) {
  uint32_t v=p.seed ^ (salt*2654435761u) ^ (p.bossKills*2246822519u);
  v^=v>>16; v*=0x7feb352du; v^=v>>15; v*=0x846ca68bu; v^=v>>16;
  unsigned roll=v%10000;
- unsigned rarity=roll<10?7:roll<200?6:roll<1200?5:roll<4700?4:3;
+ // Every special boss drops a relic, at least legendary.
+ unsigned rarity=bossRarity(p,roll,true);
  auto &count=p.relics[((v>>16)%3)*8+rarity];
  if(count<UINT32_MAX) count++;
 }
@@ -67,6 +69,7 @@ bool fuseGear(Progress& p,uint32_t a,uint32_t b,uint32_t c) {
  if(!p.essence||!a||!b||!c||a==b||a==c||b==c) return false;
  uint32_t ids[]={a,b,c}; Gear* pieces[3]{};
  for(unsigned i=0;i<3;i++) {
+  if(hasItemMod(p,ids[i])) return false;
   for(auto id:p.equipped) if(id==ids[i]) return false;
   for(auto &g:p.gear) if(g.id==ids[i]) pieces[i]=&g;
   if(!pieces[i]) return false;
@@ -75,6 +78,7 @@ bool fuseGear(Progress& p,uint32_t a,uint32_t b,uint32_t c) {
     pieces[0]->rarity!=pieces[1]->rarity || pieces[0]->rarity!=pieces[2]->rarity) return false;
  Gear result={p.nextGearId++,pieces[0]->kind,pieces[0]->rarity+1,
               std::max(pieces[0]->power,pieces[0]->rarity+2)};
+ for(auto id:ids)forgetItemMod(p,id);
  *pieces[0]=result; *pieces[1]={}; *pieces[2]={}; p.essence--; return true;
 }
 }

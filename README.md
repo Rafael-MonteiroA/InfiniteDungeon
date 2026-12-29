@@ -4,6 +4,8 @@
 
 **Firmware 0.9.26 · Companion 0.9.26 · ESP32-S3**
 
+🌐 **[Visite a página do projeto](https://rafael-monteiroa.github.io/InfiniteDungeon/)** · [Código-fonte no GitHub](https://github.com/Rafael-MonteiroA/InfiniteDungeon)
+
 ![Prévia ilustrativa de uma sala top-down de Infinite Dungeon](docs/images/gameplay-preview.png)
 
 A imagem acima é uma ilustração representativa do estilo e das mecânicas. A sala é gerada durante o jogo.

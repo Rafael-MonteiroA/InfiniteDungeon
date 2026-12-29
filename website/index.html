@@ -161,23 +161,22 @@
     </section>
 
     <section class="hardware-section" id="placa">
-      <div class="section-wrap hardware-layout">
-        <div class="section-heading">
-          <p class="eyebrow">Hardware</p>
-          <h2>A aventura vive na LilyGO</h2>
-          <p>O firmware foi desenvolvido para a LilyGO T-Display S3 com ESP32-S3 e display ST7789. A placa executa o jogo e mantém a jornada salva localmente.</p>
-          <ul class="check-list">
-            <li>Exploração e combate automáticos</li>
-            <li>Conexão Companion por USB</li>
-            <li>Painel local e telemetria por Wi-Fi</li>
-            <li>Temperatura, estado da placa e mineração experimental</li>
-          </ul>
+      <div class="section-wrap">
+        <div class="section-heading device-heading">
+          <p class="eyebrow">Compatibilidade de placas</p>
+          <h2>Onde instalar o Infinite Dungeon</h2>
+          <p>Confira quais placas já têm firmware pronto para executar o jogo. A compatibilidade é validada por modelo, incluindo tela, botões e memória.</p>
         </div>
-        <div class="hardware-card frame">
-          <div class="board-chip" aria-hidden="true"><span>ESP</span><b>32</b><small>S3</small></div>
-          <div class="board-copy"><span class="eyebrow">Infinite Dungeon</span><h3>LilyGO<br>T-Display S3</h3><p>Firmware 1.0.0</p><div class="board-screen"><span>INFINITE DUNGEON</span><b>ROOM ∞</b><i>AFK · EXPLORING</i></div></div>
-          <p class="board-caption">Interface conceitual do hardware</p>
+        <div class="device-table-wrap" role="region" aria-label="Compatibilidade de placas" tabindex="0">
+          <table class="device-table">
+            <thead><tr><th scope="col">Placa</th><th scope="col">Processador</th><th scope="col">Tela</th><th scope="col">Jogo</th><th scope="col">Companion USB</th><th scope="col">Painel Wi-Fi</th><th scope="col">Estado</th></tr></thead>
+            <tbody>
+              <tr class="device-supported"><th scope="row"><span class="device-name">LilyGO T-Display S3</span><small>Modelo usado no projeto</small></th><td>ESP32-S3</td><td>ST7789</td><td><span class="device-check" aria-label="Disponível">✓</span></td><td><span class="device-check" aria-label="Disponível">✓</span></td><td><span class="device-check" aria-label="Disponível">✓</span></td><td><span class="device-badge">Disponível</span></td></tr>
+              <tr class="device-future"><th scope="row"><span class="device-name">Outros modelos</span><small>Novas placas serão adicionadas após adaptação e testes</small></th><td colspan="5">Ainda sem firmware para instalação</td><td><span class="device-badge pending">Em avaliação</span></td></tr>
+            </tbody>
+          </table>
         </div>
+        <p class="device-note">Um chip ESP32 compatível, por si só, não garante suporte: cada placa precisa de configuração própria para o display, os botões e a memória.</p>
       </div>
     </section>
 

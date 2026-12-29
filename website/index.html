@@ -20,6 +20,7 @@
     <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" aria-label="Navegação principal">
       <a href="#recursos">Recursos</a>
+      <a href="#mineracao">Mineração</a>
       <a href="#companheiro">Companion</a>
       <a href="#galeria">Galeria</a>
       <a href="#placa">Placa</a>
@@ -33,10 +34,14 @@
       <div class="hero-copy">
         <p class="eyebrow">Projeto público · Firmware 0.9.26 · Companion 0.9.26</p>
         <h1>Uma dungeon.<br><em>Uma jornada sem fim.</em></h1>
-        <p class="hero-lede">Infinite Dungeon é um RPG top-down de exploração automática para a LilyGO T-Display S3, com um Companion para acompanhar e gerenciar a aventura pelo computador.</p>
+        <p class="hero-lede">Infinite Dungeon é um RPG top-down de exploração automática para a LilyGO T-Display S3. A mesma placa também minera Bitcoin de forma experimental por Wi-Fi ou USB.</p>
+        <div class="hero-mining-callout">
+          <span class="mining-symbol" aria-hidden="true">₿</span>
+          <div><strong>Mineração calculada na placa</strong><p>No modo USB, o PC só encaminha os trabalhos da pool. No Wi-Fi, a LilyGO se conecta diretamente.</p></div>
+        </div>
         <div class="actions">
           <a class="button primary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/latest">Baixar versão 0.9.26</a>
-          <a class="button secondary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon" target="_blank" rel="noreferrer">Explorar no GitHub ↗</a>
+          <a class="button secondary" href="#mineracao">Como funciona a mineração</a>
         </div>
         <div class="hero-facts" aria-label="Resumo do projeto">
           <span><b>ESP32-S3</b> LilyGO T-Display S3</span>
@@ -50,6 +55,21 @@
       </figure>
       <span class="hero-spark spark-one" aria-hidden="true">✦</span>
       <span class="hero-spark spark-two" aria-hidden="true">✧</span>
+    </section>
+
+    <section class="mining-highlight" id="mineracao">
+      <div class="section-wrap">
+        <div class="mining-heading">
+          <span class="mining-symbol large" aria-hidden="true">₿</span>
+          <div><p class="eyebrow">Um dos recursos centrais</p><h2>Mineração Bitcoin experimental</h2><p>O ESP32-S3 da LilyGO faz os cálculos enquanto o projeto roda. O computador não minera: no modo USB, ele apenas mantém a conexão entre a placa e a pool.</p></div>
+        </div>
+        <div class="mining-modes">
+          <article><span>01</span><h3>Wi-Fi</h3><p>A placa entra na rede e conversa diretamente com a pool. Configure a conexão pelo painel local da LilyGO.</p></article>
+          <article><span>02</span><h3>USB</h3><p>O Companion no PC encaminha os trabalhos. A placa continua fazendo o cálculo de hash.</p></article>
+          <article><span>03</span><h3>Aprender fazendo</h3><p>A taxa de hash do ESP32-S3 é muito baixa para mineração lucrativa. É um experimento educativo, sem expectativa de retorno.</p></article>
+        </div>
+        <a class="text-link" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/tree/main/docs">Guias de mineração USB e Wi-Fi no GitHub ↗</a>
+      </div>
     </section>
 
     <section class="intro section-wrap" id="recursos">

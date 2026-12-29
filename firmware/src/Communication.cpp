@@ -178,7 +178,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.26";
+  data["protocol"]="1.0"; data["firmware"]="1.0.0";
   data["uptimeMs"]=millis();data["loopStackFree"]=uxTaskGetStackHighWaterMark(nullptr);
   data["resetReason"]=int(esp_reset_reason()); data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;

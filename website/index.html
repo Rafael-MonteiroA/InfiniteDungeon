@@ -32,7 +32,7 @@
   <main id="conteudo">
     <section class="hero" id="inicio">
       <div class="hero-copy">
-        <p class="eyebrow">Projeto público · Firmware 0.9.26 · Companion 0.9.26</p>
+        <p class="eyebrow">Lançamento 1.0.0 · Firmware 1.0.0 · Companion 1.0.0</p>
         <h1>Uma dungeon.<br><em>Uma jornada sem fim.</em></h1>
         <p class="hero-lede">Infinite Dungeon é um RPG top-down de exploração automática para a LilyGO T-Display S3. A mesma placa também minera Bitcoin de forma experimental por Wi-Fi ou USB.</p>
         <div class="hero-mining-callout">
@@ -40,7 +40,7 @@
           <div><strong>Mineração calculada na placa</strong><p>No modo USB, o PC só encaminha os trabalhos da pool. No Wi-Fi, a LilyGO se conecta diretamente.</p></div>
         </div>
         <div class="actions">
-          <a class="button primary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/latest">Baixar versão 0.9.26</a>
+          <a class="button primary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/latest">Baixar versão 1.0.0</a>
           <a class="button secondary" href="#mineracao">Como funciona a mineração</a>
         </div>
         <div class="hero-facts" aria-label="Resumo do projeto">
@@ -122,10 +122,23 @@
           <article><span>04</span><div><h3>Interface com tema RPG</h3><p>Navegação por seções, paleta de pergaminho e madeira, ícones e retratos pixel art.</p></div></article>
         </div>
       </div>
-      <figure class="mining-shot frame">
-        <img src="assets/companion-mining.png" alt="Captura real do painel de mineração do Companion, com métricas de hash, temperatura e shares" loading="lazy">
-        <figcaption>Painel de mineração experimental · USB</figcaption>
-      </figure>
+      <div class="mining-interface frame" role="img" aria-label="Prévia do painel de mineração reorganizado no Companion">
+        <div class="mi-head"><div><span class="eyebrow">LILYGO · USB</span><h3>Mineração</h3></div><span class="mi-state"><i></i>Parada</span></div>
+        <p class="mi-intro">A LilyGO calcula os hashes. O Companion encaminha os trabalhos entre a placa e a pool.</p>
+        <div class="mi-card-title"><b>01</b><div><strong>Conexão com a pool</strong><small>Preencha os dados informados pelo serviço de mineração.</small></div></div>
+        <div class="mi-fields">
+          <div class="mi-field"><span><b>URL da pool</b><small>Endereço Stratum e porta</small></span><code>stratum+ssl://servidor:porta</code></div>
+          <div class="mi-field"><span><b>Carteira ou worker</b><small>Identificador de pagamento</small></span><code>Carteira pública ou nome do worker</code></div>
+          <div class="mi-field"><span><b>Senha do worker</b><small>Se a pool exigir</small></span><code>••••••••</code></div>
+        </div>
+        <div class="mi-actions"><span>Salvar neste PC</span><span>Apagar dados salvos</span></div>
+        <div class="mi-run"><b>▶&nbsp; Iniciar mineração</b><span>Aguardando a placa</span></div>
+        <div class="mi-metrics">
+          <div><small>Hashrate</small><b>0 <i>H/s</i></b></div><div><small>Temperatura</small><b>—</b></div><div><small>Dificuldade da pool</small><b>—</b></div><div><small>Shares aceitas</small><b>0</b></div><div><small>Shares rejeitadas</small><b>0</b></div>
+        </div>
+        <div class="mi-footnote">ⓘ&nbsp; Proteção térmica: pausa a 55 °C e retoma a 50 °C ou menos.</div>
+        <p class="mi-caption">Prévia da nova organização do painel de mineração</p>
+      </div>
     </section>
 
     <section class="companions-section">
@@ -158,7 +171,7 @@
         </div>
         <div class="hardware-card frame">
           <div class="board-chip" aria-hidden="true"><span>ESP</span><b>32</b><small>S3</small></div>
-          <div class="board-copy"><span class="eyebrow">Infinite Dungeon</span><h3>LilyGO<br>T-Display S3</h3><p>Firmware 0.9.26</p><div class="board-screen"><span>INFINITE DUNGEON</span><b>ROOM ∞</b><i>AFK · EXPLORING</i></div></div>
+          <div class="board-copy"><span class="eyebrow">Infinite Dungeon</span><h3>LilyGO<br>T-Display S3</h3><p>Firmware 1.0.0</p><div class="board-screen"><span>INFINITE DUNGEON</span><b>ROOM ∞</b><i>AFK · EXPLORING</i></div></div>
           <p class="board-caption">Interface conceitual do hardware</p>
         </div>
       </div>
@@ -184,8 +197,8 @@
           <p>Baixe os arquivos da release mais recente. O Companion é portátil para Windows; o firmware é destinado à LilyGO T-Display S3.</p>
         </div>
         <div class="download-actions">
-          <a class="button primary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Companion-0.9.26-windows-x64.zip">Baixar Companion · Windows</a>
-          <a class="button secondary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Firmware-0.9.26-lilygo-t-display-s3.bin">Baixar firmware · LilyGO</a>
+          <a class="button primary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v1.0.0/Infinite-Dungeon-Companion-1.0.0-windows-x64.zip">Baixar Companion · Windows</a>
+          <a class="button secondary" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v1.0.0/Infinite-Dungeon-Firmware-1.0.0-lilygo-t-display-s3.bin">Baixar firmware · LilyGO</a>
           <a class="text-link" href="https://github.com/Rafael-MonteiroA/InfiniteDungeon/blob/main/README.md">Leia a instalação e os requisitos ↗</a>
         </div>
       </div>
@@ -206,7 +219,7 @@
 
   <footer class="site-footer">
     <a class="brand footer-brand" href="#inicio"><img src="assets/logo.png" alt="" width="38" height="38"><span>Infinite <b>Dungeon</b><small>Uma jornada de cada vez.</small></span></a>
-    <p>Firmware 0.9.26 · Companion 0.9.26 · Feito para LilyGO T-Display S3</p>
+    <p>Lançamento 1.0.0 · Feito para LilyGO T-Display S3</p>
     <a href="https://github.com/Rafael-MonteiroA/InfiniteDungeon" target="_blank" rel="noreferrer">GitHub ↗</a>
   </footer>
 </body>

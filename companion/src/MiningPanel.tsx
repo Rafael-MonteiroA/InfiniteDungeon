@@ -61,35 +61,46 @@ export function MiningPanel({connected,port,firmware}:{connected:boolean,port:st
   finally{setBusy(false);busyRef.current=false;}
  }
  const editable=loaded&&!busy&&!running;
- return <section><div className="eyebrow">LILYGO · USB</div><h2>Mineração</h2>
-  <p>O Companion compartilha a conexão USB com o jogo. O cálculo acontece na placa e a conexão com a pool passa pelo computador.</p>
-  {!connected&&<p>Conecte a LilyGO na barra lateral para iniciar.</p>}
-  {connected&&!supported&&<p>Atualize o firmware para 0.9.10 ou posterior.</p>}
-  <div className="mining-form">
-   <label>URL da pool<input value={pool} onChange={e=>setPool(e.target.value)} placeholder="stratum+ssl://servidor:porta" disabled={!editable} autoComplete="off"/></label>
-   <label>Identificador de pagamento ou worker<input value={user} onChange={e=>setUser(e.target.value)} placeholder="Identificador fornecido à pool" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
-   <label>Senha do worker<input type="password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!editable} autoComplete="new-password"/></label>
+ const stateLabel=status.thermal?'Pausa térmica':({stopped:'Parada',connecting:'Conectando',mining:'Minerando',error:'Falha'}[status.state]);
+ return <section className="mining-panel">
+  <header className="mining-panel-head">
+   <div><div className="eyebrow">LILYGO · USB</div><h2>Mineração</h2></div>
+   <span className={`mining-status-pill ${status.thermal?'thermal':status.state}`} role="status"><i aria-hidden="true"/>{stateLabel}</span>
+  </header>
+  <p className="mining-intro">A LilyGO calcula os hashes. Por USB, o Companion encaminha os trabalhos entre a placa e a pool; o computador não minera.</p>
+  {!connected&&<div className="mining-notice"><b>Placa desconectada</b><span>Conecte a LilyGO pela barra lateral para iniciar a sessão.</span></div>}
+  {connected&&!supported&&<div className="mining-notice warning"><b>Firmware incompatível</b><span>Atualize a placa para o firmware 0.9.10 ou posterior.</span></div>}
+
+  <div className="mining-card">
+   <div className="mining-card-heading"><div><span className="mining-step">01</span><div><h3>Conexão com a pool</h3><p>Preencha os dados informados pelo serviço de mineração.</p></div></div></div>
+   <div className="mining-form">
+    <label className="mining-field"><span>URL da pool<small>Endereço Stratum e porta</small></span><input value={pool} onChange={e=>setPool(e.target.value)} placeholder="stratum+ssl://servidor:porta" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
+    <label className="mining-field"><span>Carteira ou worker<small>Identificador de pagamento da pool</small></span><input value={user} onChange={e=>setUser(e.target.value)} placeholder="Carteira pública ou nome do worker" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
+    <label className="mining-field"><span>Senha do worker<small>Senha exigida pela pool</small></span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!editable} autoComplete="new-password"/></label>
+   </div>
+   <div className="mining-form-actions">
+    <button disabled={!editable||!pool.trim()||!user.trim()} onClick={()=>void save()}>Salvar neste PC</button>
+    <button className="mining-link-button" disabled={!editable} onClick={()=>setConfirmClear(true)}>Apagar dados salvos</button>
+   </div>
+   {confirmClear&&<div className="mining-confirm"><span>Apagar os dados de mineração salvos neste PC?</span><div><button className="danger" disabled={!editable} onClick={()=>void clear()}>Sim, apagar</button><button onClick={()=>setConfirmClear(false)}>Cancelar</button></div></div>}
+   {notice&&<div className="mining-notice success" role="status">{notice}</div>}
   </div>
-  <div className="row">
-   <button disabled={!editable||!pool.trim()||!user.trim()} onClick={()=>void save()}>Salvar dados neste PC</button>
-   <button disabled={!editable} onClick={()=>setConfirmClear(true)}>Esquecer dados</button>
+
+  <div className="mining-run-row">
+   <button className="primary mining-start" disabled={busy||(!running&&(!connected||!supported||!pool.trim()||!user.trim()))} onClick={()=>void toggle()}>
+    <span aria-hidden="true">{running?'■':'▶'}</span>{busy?'Aguarde…':running?'Parar mineração':'Iniciar mineração'}
+   </button>
+   <span className="mining-run-hint">{running?'Sessão conectada à pool':connected?'Pronto para iniciar':'Aguardando a placa'}</span>
   </div>
-  {confirmClear&&<div className="row"><span>Apagar os dados de mineração salvos neste PC?</span>
-   <button disabled={!editable} onClick={()=>void clear()}>Confirmar</button>
-   <button onClick={()=>setConfirmClear(false)}>Cancelar</button></div>}
-  {notice&&<p role="status">{notice}</p>}
-  <div className="row"><button className="primary" disabled={busy||(!running&&(!connected||!supported||!pool.trim()||!user.trim()))} onClick={()=>void toggle()}>
-   {busy?'Aguarde…':running?'Parar mineração':'Iniciar mineração'}</button>
-   <span>{status.thermal?'Pausa térmica':({stopped:'Parada',connecting:'Conectando à pool',mining:'Ativa',error:'Erro'}[status.state])}</span>
+
+  <div className="mining-stats" aria-label="Métricas da sessão">
+   <div className="mining-metric"><small>Hashrate</small><b>{Math.round(status.rate||0).toLocaleString('pt-BR')} <i>H/s</i></b></div>
+   <div className="mining-metric"><small>Temperatura</small><b>{status.temperature==null?'—':status.temperature.toFixed(1)+' °C'}</b></div>
+   <div className="mining-metric"><small>Dificuldade da pool</small><b>{running&&status.difficulty!=null?status.difficulty:'—'}</b></div>
+   <div className="mining-metric"><small>Shares aceitas</small><b>{status.accepted}</b></div>
+   <div className="mining-metric"><small>Shares rejeitadas</small><b>{status.rejected}</b></div>
   </div>
-  <div className="stats mining-stats">
-   <div><b>{Math.round(status.rate||0).toLocaleString('pt-BR')}</b><small>H/s</small></div>
-   <div><b>{status.temperature==null?'—':status.temperature.toFixed(1)+' °C'}</b><small>Temperatura</small></div>
-   <div><b>{status.accepted}</b><small>Shares aceitas</small></div>
-   <div><b>{status.rejected}</b><small>Shares rejeitadas</small></div>
-   <div><b>{running&&status.difficulty!=null?status.difficulty:'—'}</b><small>Dificuldade da pool</small></div>
-  </div>
-  {(error||status.error)&&<p role="alert">{error||status.error}</p>}
-  <p>Os dados são salvos neste usuário do Windows ao iniciar a mineração ou ao selecionar Salvar dados neste PC. Não informe chaves privadas ou frases-semente. A placa pausa a 55 °C e retoma a 50 °C ou menos.</p>
+  {(error||status.error)&&<div className="mining-notice error" role="alert"><b>Não foi possível concluir a ação</b><span>{error||status.error}</span></div>}
+  <footer className="mining-footnote"><span aria-hidden="true">ⓘ</span><p>Os dados da pool são salvos localmente neste usuário do Windows. Use somente endereço público e dados de worker; nunca informe chave privada ou frase-semente. A placa pausa a mineração a 55 °C e retoma a 50 °C ou menos.</p></footer>
  </section>;
 }

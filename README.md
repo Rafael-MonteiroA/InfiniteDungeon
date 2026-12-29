@@ -2,7 +2,7 @@
 
 **Um RPG de exploração automática, com salas top-down, classes e progressão para a LilyGO T-Display S3.** O projeto reúne o firmware da placa e um aplicativo Companion para Windows.
 
-**Firmware 0.9.26 · Companion 0.9.26 · ESP32-S3**
+**Versão de lançamento 1.0.0 · Firmware 1.0.0 · Companion 1.0.0 · ESP32-S3**
 
 🌐 **[Visite a página do projeto](https://rafael-monteiroa.github.io/InfiniteDungeon/)** · [Código-fonte no GitHub](https://github.com/Rafael-MonteiroA/InfiniteDungeon)
 
@@ -29,8 +29,8 @@ A imagem de seleção foi montada a partir da tela do aplicativo e dos retratos 
 
 ### Baixar
 
-- [Companion 0.9.26 para Windows](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Companion-0.9.26-windows-x64.zip)
-- [Firmware 0.9.26 para LilyGO T-Display S3](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Firmware-0.9.26-lilygo-t-display-s3.bin)
+- [Companion 1.0.0 para Windows](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v1.0.0/Infinite-Dungeon-Companion-1.0.0-windows-x64.zip)
+- [Firmware 1.0.0 para LilyGO T-Display S3](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v1.0.0/Infinite-Dungeon-Firmware-1.0.0-lilygo-t-display-s3.bin)
 
 Extraia o ZIP e abra infinite-dungeon-companion.exe. O WebView2 Runtime é necessário no Windows.
 

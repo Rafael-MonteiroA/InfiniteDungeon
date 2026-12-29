@@ -94,7 +94,7 @@ pub async fn mining_start(
 }
 pub(crate) fn parse_pool(s: &str) -> Result<Url, String> {
     let u = Url::parse(s.trim()).map_err(|_| "URL da pool inválida.")?;
-    if !matches!(u.scheme(), "stratum+ssl" | "stratum+tcp")
+    if !matches!(u.scheme(), "stratum+ssl" | "stratum+tls" | "stratum+tcp")
         || u.host_str().is_none()
         || u.port().is_none()
         || !u.username().is_empty()
@@ -103,7 +103,7 @@ pub(crate) fn parse_pool(s: &str) -> Result<Url, String> {
         || u.query().is_some()
         || u.fragment().is_some()
     {
-        return Err("Use stratum+ssl://servidor:porta ou stratum+tcp://servidor:porta.".into());
+        return Err("Use stratum+tls://servidor:porta ou stratum+tcp://servidor:porta.".into());
     }
     Ok(u)
 }
@@ -222,20 +222,27 @@ fn connect(u: &Url) -> Result<Box<dyn Connection>, String> {
     let port = u.port().ok_or("Porta inválida.")?;
     let addrs = (host, port)
         .to_socket_addrs()
-        .map_err(|_| "Não foi possível localizar a pool.")?;
+        .map_err(|e| format!("Não foi possível localizar {host}: {e}"))?;
     let mut stream = None;
+    let mut last_error = None;
     for a in addrs {
-        if let Ok(s) = TcpStream::connect_timeout(&a, Duration::from_secs(8)) {
-            stream = Some(s);
-            break;
+        match TcpStream::connect_timeout(&a, Duration::from_secs(8)) {
+            Ok(s) => {
+                stream = Some(s);
+                break;
+            }
+            Err(e) => last_error = Some(e),
         }
     }
-    let s = stream.ok_or("Não foi possível conectar à pool.")?;
+    let s = stream.ok_or_else(|| match last_error {
+        Some(e) => format!("Sem conexão TCP com {host}:{port}: {e}"),
+        None => format!("Nenhum endereço de rede foi encontrado para {host}:{port}."),
+    })?;
     s.set_read_timeout(Some(Duration::from_secs(8)))
         .map_err(|e| e.to_string())?;
     s.set_write_timeout(Some(Duration::from_secs(8)))
         .map_err(|e| e.to_string())?;
-    if u.scheme() == "stratum+ssl" {
+    if matches!(u.scheme(), "stratum+ssl" | "stratum+tls") {
         let tls = TlsConnector::new().map_err(|_| "Falha ao iniciar TLS.")?;
         let secure = tls
             .connect(host, s)
@@ -277,7 +284,7 @@ fn run(
         &mut *stream,
         1,
         "mining.subscribe",
-        json!(["InfiniteDungeon/0.9.11"]),
+        json!(["NerdMinerV2/1.8.3"]),
     )?;
     send(&mut *stream, 2, "mining.authorize", json!([user, password]))?;
     let mut extra1 = None::<String>;
@@ -327,6 +334,11 @@ fn run(
             let id = msg["id"].as_u64();
             if id == Some(1) {
                 let r = &msg["result"];
+                if !r.is_array() || !msg["error"].is_null() {
+                    let detail = r.as_str().or_else(|| msg["error"]["message"].as_str())
+                        .unwrap_or("formato Stratum recusado");
+                    return Err(format!("A pool recusou o identificador do minerador: {detail}"));
+                }
                 let e = text(&r[1])?;
                 bytes(e, None)?;
                 size = r[2]
@@ -527,6 +539,7 @@ mod tests {
         assert_eq!(BigUint::from_bytes_be(&target(&json!(2)).unwrap()), half);
         assert!(target(&json!(0)).is_err());
         assert!(parse_pool("stratum+ssl://example.com:443").is_ok());
+        assert!(parse_pool("stratum+tls://example.com:443").is_ok());
         assert!(parse_pool("https://example.com").is_err());
     }
     #[test]

@@ -16,7 +16,13 @@ export function MiningPanel({connected,port,firmware}:{connected:boolean,port:st
  useEffect(()=>{
   let active=true;
   void invoke<MiningProfile|null>('mining_profile_load').then(saved=>{
-   if(active&&saved){setPool(saved.pool);setUser(saved.user);setPassword(saved.password);}
+   if(active&&saved){
+    const microPool=/public-pool\.io/i.test(saved.pool)||/pool\.nerdminers\.org/i.test(saved.pool);
+    const nextPool=/public-pool\.io/i.test(saved.pool)?'stratum+tcp://pool.nerdminers.org:3333':saved.pool;
+    const nextUser=microPool&&!saved.user.includes('.')?`${saved.user}.lilygo`:saved.user;
+    setPool(nextPool);setUser(nextUser);setPassword(saved.password);
+    if(nextPool!==saved.pool||nextUser!==saved.user)setNotice('Configuração ajustada para uma pool compatível com micro-mineradores. Clique em Salvar neste PC.');
+   }
   }).catch(e=>{if(active)setError(String(e));}).finally(()=>{if(active)setLoaded(true);});
   return()=>{active=false;};
  },[]);
@@ -74,9 +80,9 @@ export function MiningPanel({connected,port,firmware}:{connected:boolean,port:st
   <div className="mining-card">
    <div className="mining-card-heading"><div><span className="mining-step">01</span><div><h3>Conexão com a pool</h3><p>Preencha os dados informados pelo serviço de mineração.</p></div></div></div>
    <div className="mining-form">
-    <label className="mining-field"><span>URL da pool<small>Endereço Stratum e porta</small></span><input value={pool} onChange={e=>setPool(e.target.value)} placeholder="stratum+ssl://servidor:porta" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
-    <label className="mining-field"><span>Carteira ou worker<small>Identificador de pagamento da pool</small></span><input value={user} onChange={e=>setUser(e.target.value)} placeholder="Carteira pública ou nome do worker" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
-    <label className="mining-field"><span>Senha do worker<small>Senha exigida pela pool</small></span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!editable} autoComplete="new-password"/></label>
+    <label className="mining-field"><span>URL da pool<small>Endereço Stratum e porta</small></span><input value={pool} onChange={e=>setPool(e.target.value)} placeholder="stratum+tcp://pool.nerdminers.org:3333" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
+    <label className="mining-field"><span>Carteira.worker<small>Carteira seguida por um nome de worker</small></span><input value={user} onChange={e=>setUser(e.target.value)} placeholder="bc1...nome-do-worker" disabled={!editable} autoComplete="off" spellCheck={false}/></label>
+    <label className="mining-field"><span>Senha do worker<small>Use x</small></span><input type="password" value={password} onChange={e=>setPassword(e.target.value)} disabled={!editable} autoComplete="new-password"/></label>
    </div>
    <div className="mining-form-actions">
     <button disabled={!editable||!pool.trim()||!user.trim()} onClick={()=>void save()}>Salvar neste PC</button>

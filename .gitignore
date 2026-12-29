@@ -2,6 +2,15 @@
 node_modules/
 dist/
 target/
+companion/dist/
+companion/src-tauri/target/
+companion/src-tauri/target-dev/
+companion/src-tauri/target-public/
+companion/.env.*.local
+companion/src/DeveloperTools.tsx
+companion/src-tauri/tauri.dev.conf.json
+companion/build-dev.ps1
+companion/src-tauri/target/release/bundle/
 companion/src-tauri/gen/
 .DS_Store
 *.log

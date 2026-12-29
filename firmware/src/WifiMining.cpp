@@ -28,8 +28,8 @@ uint32_t buttonDown=0;
 bool buttonFired=false;
 struct Settings {
  String ssid,pass,host,user,workerPass;
- uint16_t port=4333;
- bool tls=true;
+ uint16_t port=3333;
+ bool tls=false;
 };
 void display(bool setup,bool connected,const char* message,const char* net="",const char* pass="",const char* ip="") {
  portENTER_CRITICAL(&displayMux);
@@ -43,9 +43,20 @@ void display(bool setup,bool connected,const char* message,const char* net="",co
 bool load(Settings& s) {
  Preferences p;if(!p.begin("dungeon-wifi",true)) return false;
  s.ssid=p.getString("ssid","");s.pass=p.getString("pass","");
- s.host=p.getString("host","");s.user=p.getString("user","");
- s.workerPass=p.getString("workerPass","x");s.port=p.getUShort("port",4333);
- s.tls=p.getBool("tls",true);p.end();
+ s.host=p.getString("host","pool.nerdminers.org");s.user=p.getString("user","");
+ s.workerPass=p.getString("workerPass","x");s.port=p.getUShort("port",3333);
+ s.tls=p.getBool("tls",false);p.end();
+ // Public Pool raised its minimum difficulty and no longer serves micro-miners.
+ // Move legacy LilyGO profiles to the pool maintained for low-hash devices.
+ if(s.host.equalsIgnoreCase("public-pool.io")) {
+  s.host="pool.nerdminers.org";s.port=3333;s.tls=false;
+  if(s.user.indexOf('.')<0)s.user+=".lilygo";
+  Preferences migration;
+  if(migration.begin("dungeon-wifi",false)) {
+   migration.putString("host",s.host);migration.putUShort("port",s.port);
+   migration.putBool("tls",s.tls);migration.putString("user",s.user);migration.end();
+  }
+ }
  return s.ssid.length() && s.host.length() && s.user.length() && s.port;
 }
 bool validHost(const String& s) {
@@ -176,7 +187,7 @@ bool beginWork(const Work& w) {
  return miningJob(h.c_str(),t.c_str(),0);
 }
 void poolSession(const Settings& s,Client& client) {
- JsonDocument sub;sub.add("InfiniteDungeon/1.0.0");
+ JsonDocument sub;sub.add("NerdMinerV2/1.8.3");
  JsonDocument auth;auth.add(s.user);auth.add(s.workerPass);
  if(!send(client,1,"mining.subscribe",sub)||!send(client,2,"mining.authorize",auth)) return;
  String extra1,line,pendingNotify;unsigned extraSize=0;uint64_t counter=0;
@@ -203,7 +214,11 @@ void poolSession(const Settings& s,Client& client) {
     }
    }
    if(id==1) {
+    if(!msg["error"].isNull() || !msg["result"].is<JsonArrayConst>()) {
+     diagnosticsEvent(EventCode::PoolRejected);display(false,true,"Pool recusou este minerador");return;
+    }
     JsonArrayConst r=msg["result"].as<JsonArrayConst>();
+    if(r.size()<3) {diagnosticsEvent(EventCode::PoolRejected);display(false,true,"Resposta Stratum invalida");return;}
     extra1=r[1].as<String>();extraSize=r[2]|0u;
     if(!extra1.length() || extraSize<1 || extraSize>16) return;
    } else if(id==2) {

@@ -23,7 +23,7 @@ uint32_t effectivePower(const Gear&);
 bool buyPotion(Progress&);
 uint32_t buyMaxPotions(Progress&);
 bool buyGear(Progress&);
-bool upgradeGear(Progress&,uint32_t id);
+bool upgradeGear(Progress&,uint32_t id); uint32_t upgradeGearMax(Progress&,uint32_t id);
 int gearBonus(const Progress&,GearKind);
 const char* gearName(uint32_t kind);
 const char* rarityName(uint32_t rarity);

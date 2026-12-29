@@ -17,6 +17,7 @@ import {Fusion} from './Fusion';
 import './style.css';
 import './rpg.css';
 import './atelier.css';
+import './polish.css';
 type Appearance={id:number,name:string,requirement:string,unlocked:boolean};
 type Status={level:number,hp:number,maxHp:number,xp:number,room:number,gold:number,kills:number,deaths:number,potions:number,paused:boolean,saveFailed?:boolean,saveError?:string,workshopRevision?:number,skillPoints?:number,state:string,profile:number,biome:string,firmware?:string,floor?:number,chapter?:number,bestFloor?:number,bossKills?:number,appearance?:number,appearances?:Appearance[],roomType?:string,requestedDoor?:number,classId?:number,companion?:number,companionOwned?:number,companionLevels?:number[],companionGear?:number[],companionMissions?:number[],portalShards?:number,companionMaterials?:number,companionAccessories?:number[],companionAccessory?:number[],foundCompanion?:number,essence?:number,characterRequired?:boolean,specialBoss?:boolean};
 type Gear={id:number,kind:number,name:string,rarity:string,power:number,effectivePower?:number,equipped:boolean,upgradePrice?:number,
@@ -48,11 +49,7 @@ function hasMarket(version?:string){const parts=version?.split('.').map(Number);
 function hasExpeditions(version?:string){const parts=version?.split('.').map(Number);return !!parts&&(parts[0]>0||(parts[0]===0&&parts[1]>=8));}
 function hasCharacterCreation(version?:string){const v=version?.split('.').map(Number);return !!v&&(v[0]>0||v[1]>9||(v[1]===9&&v[2]>=1));}
 function Icon({path}:{path:string}){return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>;}
-function Crest(){return <svg viewBox="0 0 48 48" aria-hidden="true" className="crest">
- <path d="M24 2 43 9v16c0 10-8 17-19 21C13 42 5 35 5 25V9z" fill="#382314" stroke="#e0af50" strokeWidth="2"/>
- <path d="M24 7 38 12v12c0 8-6 14-14 18-8-4-14-10-14-18V12z" fill="none" stroke="#9f7233"/>
- <path d="M15 31V19l9-7 9 7v12h-6v-8h-6v8z" fill="#e0af50"/>
- <path d="m24 8 2 3-2 3-2-3z" fill="#f9d884"/></svg>;}
+function Crest(){return <img src="/logo.png" alt="" aria-hidden="true" className="crest"/>;}
 function App(){
  const [page,setPage]=useState<Page>('home');
  const [ports,setPorts]=useState<string[]>([]),[port,setPort]=useState(''),[active,setActive]=useState(false);
@@ -151,10 +148,11 @@ function App(){
   actionBusy.current=true;
   const current=++revision.current;
   try{
-   const response=await send<{forged?:boolean,purchased?:number}>(cmd,p);
+   const response=await send<{forged?:boolean,purchased?:number,levelsUpgraded?:number}>(cmd,p);
    if(cmd==='BUY_MAX_POTIONS')setNotice((response.purchased||0)+' poção(ões) comprada(s).');
+   if(cmd==='UPGRADE_GEAR_MAX')setNotice('Equipamento melhorado em '+(response.levelsUpgraded||0)+' nível(is).');
    if(cmd==='FORGE_ENCHANT'||cmd==='FORGE_GEM')setNotice(response.forged?'Melhoria aplicada com sucesso.':'A tentativa falhou. A peça foi preservada.');
-   const inventoryCommands=['ATTUNE_PORTAL','EXCHANGE_PORTAL','CRAFT_COMPANION_ACCESSORY','EQUIP_COMPANION_ACCESSORY','UPGRADE_COMPANION_GEAR','SET_COMPANION_MISSION','EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_MAX_POTIONS','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','FORGE_ENCHANT','FORGE_GEM','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
+   const inventoryCommands=['ATTUNE_PORTAL','EXCHANGE_PORTAL','CRAFT_COMPANION_ACCESSORY','EQUIP_COMPANION_ACCESSORY','UPGRADE_COMPANION_GEAR','SET_COMPANION_MISSION','EQUIP_ITEM','UNEQUIP_ITEM','DISCARD_ITEM','SET_AUTO_GEAR','SET_AUTO_DISCARD','EQUIP_RELIC','SET_COMPANION','FUSE_GEAR','BUY_MAX_POTIONS','BUY_POTION','BUY_GEAR','UPGRADE_GEAR','UPGRADE_GEAR_MAX','FORGE_ENCHANT','FORGE_GEM','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'];
    if(inventoryCommands.includes(cmd)){dirty.current.inventory=true;dirty.current.market=true;}
    if(['UNLOCK_SKILL','CREATE_CHARACTER','NEW_CHARACTER','RESET_CHARACTER'].includes(cmd))dirty.current.skills=true;
    setError('');
@@ -197,13 +195,17 @@ function App(){
  {!status&&page==='companions'&&<CompanionSelect id={0} supported={false} onAction={action}/>}
  {!status&&page==='relics'&&<Relics supported={false} onAction={action}/>}
  {status&&!status.characterRequired&&<>
- <div hidden={page!=='home'}><section><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} classId={status.classId||1} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="eyebrow">PERSONAGEM</div><h2>Nível {status.level} · Fase {status.floor??status.room}</h2>
+ <div hidden={page!=='home'}><section className="hero-dashboard"><div className="hero-summary"><div className="portrait hero-frame"><HeroArt appearance={status.appearance||0} classId={status.classId||1} equippedKinds={inventory?.items.filter(i=>i.equipped).map(i=>i.kind)||[]}/></div><div className="hero-details"><div className="hero-heading"><div><div className="eyebrow">DIÁRIO DE AVENTURA</div><h2>Nível {status.level} <span className="hero-divider">·</span> Fase {status.floor??status.room}</h2></div><span className={'hero-state '+(status.paused?'paused':'')}>{status.paused?'Pausado':'Explorando'}</span></div>
+ <p className="hero-class">{['','Guerreiro','Assassino','Mago'][status.classId||1]} <span>·</span> {status.biome}</p>
+ <div className="health-label"><span>Vitalidade</span><b>{Math.round(status.hp)} <small>/ {status.maxHp}</small></b></div>
  <div className="bar"><i style={{width:Math.max(0,Math.min(100,100*status.hp/status.maxHp))+'%'}}/></div>
- <p>Vida {Math.round(status.hp)} / {status.maxHp} · XP {status.xp} · {status.biome}</p></div></div>
+ <p className="hero-xp">Experiência <b>{status.xp} XP</b> <span>·</span> Sala atual <b>{status.room}</b></p>
+ <div className="hero-shortcuts"><button onClick={()=>setPage('inventory')}>✦ Ver equipamento</button><button onClick={()=>setPage('skills')}>⌘ Árvore de habilidades</button></div>
+ </div></div>
  <div className="stats">{[[status.gold,'Ouro'],[status.kills,'Vitórias'],[status.deaths,'Derrotas'],[status.potions,'Poções']].map(([n,l])=><div key={l}><b>{n}</b><small>{l}</small></div>)}</div>
  {status.classId&&<p>Classe · {['','Guerreiro','Assassino','Mago'][status.classId]}</p>}
  {status.bestFloor!==undefined&&<p>Capítulo {status.chapter} · Recorde {status.bestFloor} · Chefes derrotados {status.bossKills} · Próximo chefe na fase {Math.ceil((status.floor||1)/10)*10}</p>}</section>
- <section><h2>Exploração</h2><p>Estado · {status.paused?'Pausado':status.state}</p>
+ <section className="expedition-panel"><div className="section-heading"><div><div className="eyebrow">EXPEDIÇÃO ATUAL</div><h2>Exploração automática</h2></div><span className="expedition-mark">✦</span></div><p>O herói avança sozinho. Ajuste a postura quando quiser mudar como ele encara os perigos.</p>
  {status.specialBoss&&<p>♛ Chefe especial · recompensa de relíquia garantida</p>}
  {status.roomType==='Elite'&&<p>◆ Criatura elite · essência garantida</p>}
  <div className="row"><button className="primary" onClick={()=>void action(status.paused?'RESUME_GAME':'PAUSE_GAME')}>{status.paused?'Retomar':'Pausar'}</button>

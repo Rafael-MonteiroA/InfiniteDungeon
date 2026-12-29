@@ -236,6 +236,19 @@ bool upgradeGear(Progress& p,uint32_t id) {
  }
  return false;
 }
+uint32_t upgradeGearMax(Progress& p,uint32_t id) {
+ if(!id)return 0;
+ for(auto &g:p.gear) if(g.id==id) {
+  uint32_t levels=0;
+  while(g.power<MaxGearPower) {
+   uint32_t cost=upgradePrice(g);
+   if(!cost || p.gold<cost)break;
+   p.gold-=cost;g.power++;levels++;
+  }
+  return levels;
+ }
+ return 0;
+}
 bool autoWorkshop(Progress& p) {
  if(!p.autoGear)return false;
  bool changed=autoSpendSkills(p);

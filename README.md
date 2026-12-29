@@ -1,94 +1,84 @@
 # Infinite Dungeon
 
-RPG automático em pixel art para a LilyGO T-Display S3. O herói explora salas, enfrenta chefes e evolui com equipamentos, habilidades, companheiros e relíquias.
+**Um RPG de exploração automática, com salas top-down, classes e progressão para a LilyGO T-Display S3.** O projeto reúne o firmware da placa e um aplicativo Companion para Windows.
 
-## Correção de salvamento 0.9.25
+**Firmware 0.9.26 · Companion 0.9.26 · ESP32-S3**
 
-A LilyGO grava os checkpoints em dois arquivos alternados no LittleFS e verifica cada gravação. Isso evita travar quando a NVS fica sem espaço. Os saves antigos são lidos e continuam migrando durante a gravação. Se o arquivo mais recente falhar na verificação, o firmware carrega o checkpoint anterior íntegro.
+![Prévia ilustrativa de uma sala top-down de Infinite Dungeon](docs/images/gameplay-preview.png)
 
-A correção foi instalada e conferida na placa. O progresso, o inventário e os equipamentos foram mantidos após reiniciar.
+A imagem acima é uma ilustração representativa do estilo e das mecânicas. A sala é gerada durante o jogo.
 
-## Companion 0.9.25
+## O que vem no projeto
 
-O aplicativo informa a causa quando a placa rejeita ou não consegue verificar um salvamento. A tela da jornada continua pausada durante novas tentativas automáticas.
+- **Jogo na placa** — exploração automática, salas geradas, dificuldade progressiva, chefes, elites, classes, equipamentos, relíquias e companheiros.
+- **Companion para Windows** — inventário, equipamentos, melhorias, habilidades, jornada, diagnóstico e monitoramento por USB.
+- **Modo Wi-Fi** — configuração local pelo celular e painel de telemetria da placa.
+- **Mineração experimental** — a placa calcula hashes enquanto joga. O computador encaminha trabalhos no modo USB.
 
-[**Infinite Dungeon Companion 0.9.25 para Windows**](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.25/Infinite-Dungeon-Companion-0.9.25-windows-x64.zip)
+## Aplicativo Companion
 
-Extraia o ZIP e abra o executável. O aplicativo requer Microsoft WebView2 Runtime.
+A criação de personagem permite escolher guerreiro, assassino ou mago. O inventário separa equipamentos equipados da mochila. A forja permite melhorar uma peça um nível ou usar o ouro disponível para avançar até o limite.
 
-## Companion 0.9.23
+![Tela de criação de personagem com os retratos atuais](docs/images/class-selection-preview.png)
 
-O aplicativo recebeu uma revisão visual com navegação por Jornada, Oficina e Sistema, novos painéis e controles. Em **Mercado e forja**, a fusão mostra os sprites e pode selecionar automaticamente duas peças do mesmo tipo e raridade da primeira. Peças equipadas, encantadas ou cósmicas ficam fora da seleção.
+A imagem de seleção foi montada a partir da tela do aplicativo e dos retratos atuais. Os dados de personagem mostrados no aplicativo dependem da placa conectada.
 
-**Comprar máximo** adquire de uma vez a quantidade de poções permitida pelo ouro disponível e pelo limite de 99 poções. A operação requer firmware 0.9.23.
+![Retratos dos personagens e companheiros](docs/images/character-companion-art.png)
 
-## Exploração e companheiros
+### Baixar
 
-A versão 0.9.21 adiciona passagens secretas reveladas após o combate e portais dimensionais com três salas. O guardião do portal deixa um fragmento dimensional. No mercado, troque fragmentos por equipamentos ou ressonância permanente de vida.
+- [Companion 0.9.26 para Windows](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Companion-0.9.26-windows-x64.zip)
+- [Firmware 0.9.26 para LilyGO T-Display S3](https://github.com/Rafael-MonteiroA/InfiniteDungeon/releases/download/v0.9.26/Infinite-Dungeon-Firmware-0.9.26-lilygo-t-display-s3.bin)
 
-Santuários, mercadores e desafios são resolvidos automaticamente. Chefes podem usar escudos, regeneração, invocações e uma fase de fúria. A floresta amaldiçoada, o abismo cristalino, as ruínas celestiais e o reino sombrio aparecem a partir dos capítulos 6 a 9.
+Extraia o ZIP e abra infinite-dungeon-companion.exe. O WebView2 Runtime é necessário no Windows.
 
-Companheiros ganham experiência ao vencer inimigos e evoluem visualmente nos níveis 5 e 15. Crie e melhore acessórios com materiais obtidos de elites, desafios e missões. As missões duram cinco transições de sala e retiram temporariamente o companheiro da equipe.
+## Requisitos
 
-## Equipamentos e descarte
+- LilyGO T-Display S3 com ESP32-S3 e cabo USB de dados.
+- Windows 10 ou 11 para usar o Companion pronto.
+- PlatformIO para compilar ou gravar o firmware.
+- Node.js e Rust para compilar o Companion.
 
-Desde a versão 0.9.20, cada equipamento recebe um atributo natural compatível com seu tipo e pode pertencer a um conjunto. Dois e quatro equipamentos do mesmo conjunto ativam bônus. Peças antigas também recebem atributos calculados a partir de seus identificadores.
+## Instalação
 
-Chefes comuns deixam um fragmento e chefes especiais deixam três. Em **Mercado e forja**, use um fragmento para trocar o encantamento ou dois para encaixar uma gema. A raridade determina a força e a chance da tentativa. Uma falha consome os fragmentos e preserva a peça. Encantamentos e gemas bem-sucedidos ficam protegidos da fusão e da exclusão automática do modo AFK.
+Na raiz do projeto, compile o firmware com PlatformIO:
 
-Poções são usadas quando a vida perdida alcança a cura da poção, incluindo os bônus de habilidades e equipamentos.
+    pio run -d firmware
 
-O Companion mostra sprites por tipo de equipamento e raridade. Míticos, secretos e cósmicos recebem bônus intrínsecos de poder de 5, 9 e 13, respectivamente. O poder exibido inclui esse bônus no firmware 0.9.18. Melhorias na forja continuam usando o nível original da peça.
+Para gravar a placa, feche o Companion e use a porta serial correta:
 
-Em **Descarte automático**, selecione as raridades. O filtro inclui recompensas de chefes. A limpeza de itens já guardados pede confirmação e preserva os equipados. Compras passam pelo filtro apenas durante a limpeza manual. Companheiros e relíquias ficam preservados.
+    pio run -d firmware -t upload --upload-port COM5
 
-## Monitoramento
+A gravação normal do firmware preserva o progresso salvo. Ao iniciar a placa, pressione A para o modo USB ou B para o modo Wi-Fi.
 
-Na versão 0.9.13, pressione **B** na inicialização para usar o Wi-Fi. Com a placa conectada ao roteador, pressione **B** durante o jogo para ver o endereço do painel, o usuário e a senha temporária. Abra o endereço no celular conectado à mesma rede. A senha muda ao reconectar. O painel usa HTTP e autenticação básica, portanto utilize-o em uma rede local confiável e evite expor a porta da placa à internet.
+No Companion, escolha a porta USB e conecte. Para o painel Wi-Fi, conecte o celular à mesma rede da placa e abra o endereço exibido na LilyGO.
 
-O painel mostra hash, temperatura, tempo ligada, sessão, falhas, dados da pool Wi-Fi, memória e relatório de 24 horas. No modo **A**, o Companion oferece as telas **Histórico** e **Monitor da placa** por USB. A tela **Mineração** mostra as estatísticas da pool usada pelo computador.
+## Compilar o Companion
 
-O histórico registra médias de 5 minutos e salva checkpoints a cada 15 minutos. O relatório usa o relógio sincronizado pela rede ou pelo Companion e indica o tempo coberto. As bordas do relatório são estimadas por hora. Dados desde o último checkpoint podem ser perdidos ao desligar a placa. Shares são contadas quando a pool responde.
+Na pasta companion, instale as dependências e gere o aplicativo:
 
-## Mochila e chefes especiais
-
-A mochila começa com 20 espaços e ganha mais 20 nos níveis 15, 30, 45 e seguintes. No modo Wi-Fi, a conexão ativa o modo 100% AFK e retoma o jogo. O AFK exclui permanentemente equipamentos inferiores, preservando relíquias e companheiros.
-
-Cada sala de chefe tem 30% de chance de gerar um chefe especial. Os chefes das fases 40, 80, 120 e seguintes são especiais garantidos. Cada chefe especial derruba uma relíquia de raridade lendária ou superior.
-
-No modo AFK, o ateliê distribui pontos de habilidade, funde três equipamentos do mesmo tipo e raridade usando uma essência e melhora peças equipadas com ouro. Ele mantém 24 de ouro em reserva e verifica melhorias a cada cinco segundos. O filtro de raridade continua ativo. A árvore inclui talentos que aumentam as chances de itens secretos e cósmicos de chefes e relíquias.
-
-
-## Usar a LilyGO
-
-1. Grave o firmware com PlatformIO, conforme abaixo.
-2. Na tela inicial, pressione **A** para usar o Companion por USB ou **B** para usar Wi-Fi independente.
-3. No modo Wi-Fi, conecte o celular à rede criada pela placa e abra o endereço mostrado na tela. Informe a rede doméstica e os dados da pool.
-
-No modo USB, conecte a porta no Companion. O painel **Mineração** compartilha a conexão com as telas do personagem.
-
-## Firmware
-
-Na raiz do projeto, com PlatformIO instalado, execute
-
-```sh
-pio run -d firmware
-pio run -d firmware -t upload --upload-port COM5
-```
-
-Substitua COM5 pela porta da placa e feche o Companion antes de gravar. A gravação normal preserva o progresso salvo.
+    npm ci
+    npm run tauri -- build --no-bundle
 
 ## Mineração experimental
 
-A busca SHA256d acontece na placa. No modo USB, o PC encaminha os trabalhos da pool. No modo Wi-Fi, a placa se conecta diretamente ao roteador e à pool. A mineração pausa a 55 °C e retoma a 50 °C ou menos.
+A mineração Bitcoin é um recurso educativo e experimental. A capacidade da ESP32-S3 é muito baixa para mineração lucrativa, e uma pool pode não receber shares nem pagar recompensas. O Companion encaminha os trabalhos da pool por USB, enquanto a placa realiza os cálculos. No modo Wi-Fi, a placa conecta diretamente à pool.
 
-A taxa é baixa para mineração Bitcoin. Shares e pagamentos podem nunca ocorrer. Não há carteira ou senha pessoal pré-configurada.
+O projeto não inclui carteira, senha de worker ou credenciais pessoais. Nunca informe uma chave privada ou frase-semente. No Windows, o Companion protege localmente os dados da pool com DPAPI. Eles não são incluídos neste repositório.
+
+## Estrutura
+
+- companion — aplicativo para Windows e interface do Companion.
+- firmware — jogo e comunicação USB/Wi-Fi para a LilyGO.
+- protocol — especificação das mensagens entre placa e aplicativo.
+- docs — arquitetura e guias de mineração.
+- tests — testes automatizados do jogo e do salvamento.
 
 ## Documentação
 
-- [Configuração Wi-Fi](docs/mining-wifi.md)
-- [Mineração USB e solução de problemas](docs/mining-usb.md)
-- [Arquitetura](docs/ARCHITECTURE.md)
-- [Planejamento](docs/ROADMAP.md)
+- [Arquitetura do projeto](docs/ARCHITECTURE.md)
+- [Configuração de mineração por Wi-Fi](docs/mining-wifi.md)
+- [Mineração por USB e solução de problemas](docs/mining-usb.md)
+- [Protocolo USB](protocol/idp-specification.md)
 
-Para compilar o Companion, instale Node.js, Rust e os pré-requisitos do Tauri 2. Na pasta `companion`, execute `npm ci` e `npm run tauri -- build --no-bundle`.
+O código está público para consulta. Uma licença de uso e redistribuição ainda não foi definida.

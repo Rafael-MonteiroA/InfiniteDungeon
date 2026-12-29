@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::{json, Value};
+use tauri::Manager;
 use std::{
     io::{ErrorKind, Read, Write},
     sync::{
@@ -121,6 +122,13 @@ fn request_serial(
 }
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            let icon = tauri::image::Image::from_bytes(include_bytes!("../icons/icon.png"))?;
+            if let Some(window) = app.get_webview_window("main") {
+                window.set_icon(icon)?;
+            }
+            Ok(())
+        })
         .manage(Link(Arc::new(Mutex::new(None))))
         .manage(mining::MiningManager::default())
         .invoke_handler(tauri::generate_handler![

@@ -178,7 +178,7 @@ void Communication::respond(Game& g,const char* line) {
   else saveProgress(g.progress);
  }
  else if(!strcmp(type,"GET_STATUS")||!strcmp(type,"GET_CHARACTER")) {
-  data["protocol"]="1.0"; data["firmware"]="0.9.25";
+  data["protocol"]="1.0"; data["firmware"]="0.9.26";
   data["uptimeMs"]=millis();data["loopStackFree"]=uxTaskGetStackHighWaterMark(nullptr);
   data["resetReason"]=int(esp_reset_reason()); data["level"]=g.progress.level;
   data["classId"]=g.progress.classId; data["companion"]=g.progress.companion; data["essence"]=g.progress.essence;
@@ -256,6 +256,10 @@ void Communication::respond(Game& g,const char* line) {
   uint32_t count=buyMaxPotions(g.progress);
   if(!count){ok=false;out["error"]="purchase_unavailable";}
   else {data["purchased"]=count;if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}}
+ } else if(!strcmp(type,"UPGRADE_GEAR_MAX")) {
+  uint32_t levels=upgradeGearMax(g.progress,req["payload"]["id"]|0u);
+  if(!levels){ok=false;out["error"]="upgrade_unavailable";}
+  else {data["levelsUpgraded"]=levels;if(!saveProgress(g.progress)){ok=false;out["error"]="save_failed";}}
  } else if(!strcmp(type,"BUY_POTION") || !strcmp(type,"BUY_GEAR") || !strcmp(type,"UPGRADE_GEAR")) {
   bool changed=!strcmp(type,"BUY_POTION") ? buyPotion(g.progress)
    :!strcmp(type,"BUY_GEAR") ? buyGear(g.progress)
